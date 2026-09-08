@@ -145,7 +145,7 @@ export function AuditTrail() {
     const csv = toCsv(
       ["Timestamp", "Event", "Area", "Student", "Detail", "Duration (ms)", "Succeeded"],
       filtered.map((e) => [
-        new Date(e.createdAt).toLocaleString("en-AU"),
+        new Date(e.createdAt).toLocaleString("en-ZW"),
         ACTIVITY_LABELS[e.eventType] ?? e.eventType,
         e.surface,
         nameFor(e.studentId),
@@ -358,7 +358,7 @@ export function AuditTrail() {
             {filtered.slice(0, 60).map((event) => (
               <tr key={event.id} className="border-t border-border align-top">
                 <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                  {new Date(event.createdAt).toLocaleString("en-AU", {
+                  {new Date(event.createdAt).toLocaleString("en-ZW", {
                     day: "2-digit",
                     month: "short",
                     hour: "2-digit",

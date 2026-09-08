@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ALTER COLUMN school_name SET DEFAULT 'Chikomo Secondary School';
+UPDATE public.profiles SET school_name = 'Chikomo Secondary School' WHERE school_name = 'Main Stream High School';

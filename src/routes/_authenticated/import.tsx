@@ -11,20 +11,20 @@ import { downloadCsv, parseCsvObjects, toCsv } from "@/lib/csv";
 export const Route = createFileRoute("/_authenticated/import")({
   head: () => ({
     meta: [
-      { title: "Import Your Trial Data — Classes, Students, Evidence | SameBasis" },
+      { title: "Import Your Trial Data — Classes, Learners, Evidence | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Load your own classes, student profiles and prior evidence entries from CSV so the planner and evidence pack reflect your real trial cohort.",
+          "Load your own classes, learner profiles and prior evidence entries from CSV so the planner and evidence pack reflect your real trial cohort.",
       },
       {
         property: "og:title",
-        content: "Import Your Trial Data — Classes, Students, Evidence | SameBasis",
+        content: "Import Your Trial Data — Classes, Learners, Evidence | SameBasis Zimbabwe",
       },
       {
         property: "og:description",
         content:
-          "Upload CSV files for classes, students and evidence to replace the seeded demo workspace with your own trial data.",
+          "Upload CSV files for classes, learners and evidence to replace the seeded demo workspace with your own trial data.",
       },
     ],
   }),
@@ -35,8 +35,8 @@ type Kind = "classes" | "students" | "evidence";
 
 const TEMPLATES: Record<Kind, { headers: string[]; example: (string | number)[] }> = {
   classes: {
-    headers: ["name", "yearLevel", "subject"],
-    example: ["Year 9 Science A", 9, "Science"],
+    headers: ["name", "phase", "gradeOrForm", "learningArea", "mediumOfInstruction"],
+    example: ["Form 2 Blue", "Secondary", "Form 2", "Combined Science", "English"],
   },
   students: {
     headers: [
@@ -44,36 +44,50 @@ const TEMPLATES: Record<Kind, { headers: string[]; example: (string | number)[] 
       "firstName",
       "lastName",
       "preferredName",
-      "nccdCategory",
-      "nccdLevel",
-      "primaryDiagnosis",
+      "supportCategory",
+      "supportLevel",
+      "primaryNeed",
       "functionalDescription",
+      "homeLanguage",
+      "languageOfLearningProficiency",
       "culturalBackground",
-      "languagesSpoken",
-      "ealdLevel",
-      "traumaFlags",
+      "totemClan",
+      "homeProvince",
+      "guardianName",
+      "guardianRelationship",
+      "guardianContact",
+      "preferredContactChannel",
+      "guardianAbroad",
+      "vulnerabilityFlags",
       "knownTriggers",
       "calmingStrategies",
-      "familyCommunicationPref",
+      "assistiveAids",
       "strengths",
-      "iepGoals",
+      "supportGoals",
     ],
     example: [
-      "Year 9 Science A",
+      "Form 2 Blue",
       "Sample",
-      "Student",
-      "Sam",
+      "Learner",
+      "Tino",
       "Cognitive",
-      "Supplementary",
+      "Level 2",
       "",
       "Loses track of multi-step instructions and needs them chunked.",
-      "",
-      "English",
-      "",
-      "",
+      "Shona",
+      "Developing",
       "",
       "",
-      "Email preferred",
+      "Harare",
+      "Mrs Moyo",
+      "Mother",
+      "+263 77 000 0000",
+      "WhatsApp",
+      "no",
+      "",
+      "",
+      "",
+      "",
       "Strong practical problem solver",
       "Complete 3-step tasks with a written checklist",
     ],
@@ -81,7 +95,7 @@ const TEMPLATES: Record<Kind, { headers: string[]; example: (string | number)[] 
   evidence: {
     headers: ["studentName", "logDate", "pillar", "evidenceSummary", "source"],
     example: [
-      "Sam",
+      "Tino",
       "2026-07-20",
       "Adjustment",
       "Provided a written checklist for the practical.",
@@ -91,16 +105,18 @@ const TEMPLATES: Record<Kind, { headers: string[]; example: (string | number)[] 
 };
 
 const HINTS: Record<Kind, string> = {
-  classes: "Columns: name, yearLevel, subject. Import classes first.",
+  classes:
+    "Columns: name, phase (ECD, Junior or Secondary), gradeOrForm, learningArea, mediumOfInstruction. Import classes first.",
   students:
     "className must match a class you already have (or one imported above). Only className, firstName and lastName are required.",
   evidence:
-    "studentName matches a student's preferred or first name. Dates as YYYY-MM-DD. Pillar is Consultation, Adjustment, Monitoring or Review.",
+    "studentName matches a learner's preferred or first name. Dates as YYYY-MM-DD. Pillar is Consultation, Adjustment, Monitoring or Review.",
 };
 
 const PILLARS = ["Consultation", "Adjustment", "Monitoring", "Review"];
-const NCCD_CATEGORIES = ["Cognitive", "Social-Emotional", "Physical", "Sensory"];
-const NCCD_LEVELS = ["QDTP", "Supplementary", "Substantial", "Extensive"];
+const SUPPORT_CATEGORIES = ["Cognitive", "Social-Emotional", "Physical", "Sensory"];
+const SUPPORT_LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4"];
+const PHASES = ["ECD", "Junior", "Secondary"];
 
 export type RowIssue = {
   kind: Kind;
@@ -134,16 +150,24 @@ function validate(kind: Kind, parsed: Record<string, string>[]): Validated {
 
     if (kind === "classes") {
       const name = pick(raw, "name");
-      const yearRaw = pick(raw, "yearLevel");
-      const year = Number(yearRaw);
+      const phase = pick(raw, "phase");
+      const gradeOrForm = pick(raw, "gradeOrForm");
+      const learningArea = pick(raw, "learningArea");
       if (!name) return fail("name", "Class name is required.");
       if (name.length > 120) return fail("name", "Class name must be 120 characters or fewer.", name);
       const key = name.toLowerCase();
       if (seen.has(key)) return fail("name", "Duplicate class name in this file.", name);
-      if (yearRaw && (!Number.isInteger(year) || year < 1 || year > 12))
-        return fail("yearLevel", "Year level must be a whole number from 1 to 12.", yearRaw);
+      if (phase && !PHASES.some((pp) => pp.toLowerCase() === phase.toLowerCase()))
+        return fail("phase", `Must be one of: ${PHASES.join(", ")}.`, phase);
+      if (!gradeOrForm) return fail("gradeOrForm", "Grade or form is required, e.g. Grade 5 or Form 2.", name);
       seen.add(key);
-      rows.push({ name, yearLevel: yearRaw ? year : 8, subject: pick(raw, "subject") || "General" });
+      rows.push({
+        name,
+        phase: phase || "Secondary",
+        gradeOrForm,
+        learningArea: learningArea || "General",
+        mediumOfInstruction: pick(raw, "mediumOfInstruction") || "English",
+      });
       return;
     }
 
@@ -155,22 +179,22 @@ function validate(kind: Kind, parsed: Record<string, string>[]): Validated {
       if (!lastName) return fail("lastName", "Last name is required.", firstName);
       if (!className)
         return fail("className", "className is required and must match an existing or imported class.", firstName);
-      const category = pick(raw, "nccdCategory");
-      if (category && !NCCD_CATEGORIES.some((c) => c.toLowerCase() === category.toLowerCase()))
-        return fail("nccdCategory", `Must be one of: ${NCCD_CATEGORIES.join(", ")}.`, category);
-      const level = pick(raw, "nccdLevel");
-      if (level && !NCCD_LEVELS.some((l) => l.toLowerCase() === level.toLowerCase()))
-        return fail("nccdLevel", `Must be one of: ${NCCD_LEVELS.join(", ")}.`, level);
+      const category = pick(raw, "supportCategory");
+      if (category && !SUPPORT_CATEGORIES.some((c) => c.toLowerCase() === category.toLowerCase()))
+        return fail("supportCategory", `Must be one of: ${SUPPORT_CATEGORIES.join(", ")}.`, category);
+      const level = pick(raw, "supportLevel");
+      if (level && !SUPPORT_LEVELS.some((l) => l.toLowerCase() === level.toLowerCase()))
+        return fail("supportLevel", `Must be one of: ${SUPPORT_LEVELS.join(", ")}.`, level);
       const description = pick(raw, "functionalDescription");
       if (description.length > 1200)
         return fail("functionalDescription", "Must be 1200 characters or fewer.", `${description.length} characters`);
       const key = `${firstName}|${lastName}`.toLowerCase();
-      if (seen.has(key)) return fail("firstName", "Duplicate student in this file.", `${firstName} ${lastName}`);
+      if (seen.has(key)) return fail("firstName", "Duplicate learner in this file.", `${firstName} ${lastName}`);
       seen.add(key);
       const out: Record<string, string> = {};
       for (const header of TEMPLATES.students.headers) out[header] = pick(raw, header);
-      out.nccdCategory = category || "Cognitive";
-      out.nccdLevel = level || "Supplementary";
+      out.supportCategory = category || "Cognitive";
+      out.supportLevel = level || "Level 2";
       rows.push(out);
       return;
     }
@@ -179,7 +203,7 @@ function validate(kind: Kind, parsed: Record<string, string>[]): Validated {
     const summary = pick(raw, "evidenceSummary");
     const logDate = pick(raw, "logDate");
     const pillar = pick(raw, "pillar");
-    if (!studentName) return fail("studentName", "Student name is required.");
+    if (!studentName) return fail("studentName", "Learner name is required.");
     if (!summary) return fail("evidenceSummary", "Evidence summary is required.", studentName);
     if (summary.length > 1000)
       return fail("evidenceSummary", "Must be 1000 characters or fewer.", `${summary.length} characters`);
@@ -265,7 +289,7 @@ function ImportPage() {
       setResult(res);
       await refresh();
       toast.success("Import complete", {
-        description: `${res.classesAdded} classes, ${res.studentsAdded} students, ${res.evidenceAdded} evidence entries added.`,
+        description: `${res.classesAdded} classes, ${res.studentsAdded} learners, ${res.evidenceAdded} evidence entries added.`,
       });
       setStaged({ classes: [], students: [], evidence: [] });
     } catch (error) {
@@ -278,13 +302,13 @@ function ImportPage() {
   return (
     <AppShell
       title="Import your trial data"
-      description="Load your own classes, students and prior evidence from CSV instead of the seeded demo workspace."
+      description="Load your own classes, learners and prior evidence from CSV instead of the seeded demo workspace."
     >
       <div className="flex max-w-3xl flex-col gap-6">
         <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-4 text-sm text-warning">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           Import de-identified data only during the trial — use initials or pseudonyms rather than
-          real student names, and never upload medical records.
+          real learner names, and never upload medical or clinical records.
         </p>
 
         {(Object.keys(TEMPLATES) as Kind[]).map((kind) => (
@@ -414,7 +438,7 @@ function ImportPage() {
               Import summary
             </h2>
             <p className="mt-2 text-sm text-foreground">
-              {result.classesAdded} classes, {result.studentsAdded} students and{" "}
+              {result.classesAdded} classes, {result.studentsAdded} learners and{" "}
               {result.evidenceAdded} evidence entries were added.
             </p>
             {result.errors.length > 0 && (

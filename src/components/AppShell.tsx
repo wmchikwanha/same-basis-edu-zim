@@ -26,7 +26,7 @@ import { GuidedTour } from "@/components/GuidedTour";
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/classes", label: "My Classes", icon: Users },
-  { to: "/students", label: "Student Profiles", icon: UserRound },
+  { to: "/students", label: "Learner Profiles", icon: UserRound },
   { to: "/planner", label: "Lesson Planner", icon: Sparkles },
   { to: "/crisis", label: "Crisis Guidance", icon: HeartPulse },
   { to: "/family", label: "Family Messages", icon: MessageCircle },
@@ -86,7 +86,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
       <NavList onNavigate={onNavigate} />
       <div className="mt-auto rounded-xl bg-sidebar-accent/70 p-3 text-[11px] leading-relaxed text-sidebar-foreground/80">
-        Demo mode. All students are synthetic. Adjustments are AI-generated and must be
+        Trial mode. All learners are synthetic. Adjustments are AI-generated and must be
         reviewed by a qualified teacher before use.
       </div>
     </div>
@@ -127,7 +127,7 @@ export function AppShell({
   useEffect(() => setMobileOpen(false), [pathname]);
   useEffect(() => {
     setToday(
-      new Date().toLocaleDateString("en-AU", {
+      new Date().toLocaleDateString("en-ZW", {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -177,7 +177,7 @@ export function AppShell({
                 {profile?.schoolName ?? demoUser.schoolName}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {today || "\u00a0"} · {profile?.state ?? demoUser.state}
+                {today || "\u00a0"} · {profile?.province ?? demoUser.province}
               </p>
             </div>
             <button

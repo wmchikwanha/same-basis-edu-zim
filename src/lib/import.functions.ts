@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { weekNumberFor } from "./term";
+import { normaliseTermConfig, termAndWeekFor } from "./term";
 
 const ClassRow = z.object({
   name: z.string().min(1).max(120),
-  yearLevel: z.number().int().min(1).max(12),
-  subject: z.string().min(1).max(80),
+  phase: z.string().max(40).default("Secondary"),
+  gradeOrForm: z.string().min(1).max(40),
+  learningArea: z.string().min(1).max(80),
+  mediumOfInstruction: z.string().max(60).default("English"),
 });
 
 const StudentRow = z.object({
@@ -14,19 +16,26 @@ const StudentRow = z.object({
   firstName: z.string().min(1).max(80),
   lastName: z.string().min(1).max(80),
   preferredName: z.string().max(80).default(""),
-  nccdCategory: z.string().max(40).default("Cognitive"),
-  nccdLevel: z.string().max(40).default("Supplementary"),
-  primaryDiagnosis: z.string().max(200).default(""),
+  supportCategory: z.string().max(40).default("Cognitive"),
+  supportLevel: z.string().max(40).default("Level 2"),
+  primaryNeed: z.string().max(200).default(""),
   functionalDescription: z.string().max(1200).default(""),
+  homeLanguage: z.string().max(60).default("English"),
+  languageOfLearningProficiency: z.string().max(60).default(""),
   culturalBackground: z.string().max(200).default(""),
-  languagesSpoken: z.string().max(200).default(""),
-  ealdLevel: z.string().max(40).default(""),
-  traumaFlags: z.string().max(600).default(""),
+  totemClan: z.string().max(80).default(""),
+  homeProvince: z.string().max(60).default(""),
+  guardianName: z.string().max(120).default(""),
+  guardianRelationship: z.string().max(60).default(""),
+  guardianContact: z.string().max(60).default(""),
+  preferredContactChannel: z.string().max(40).default("WhatsApp"),
+  guardianAbroad: z.string().max(10).default(""),
+  vulnerabilityFlags: z.string().max(600).default(""),
   knownTriggers: z.string().max(600).default(""),
   calmingStrategies: z.string().max(600).default(""),
-  familyCommunicationPref: z.string().max(400).default(""),
+  assistiveAids: z.string().max(400).default(""),
   strengths: z.string().max(600).default(""),
-  iepGoals: z.string().max(600).default(""),
+  supportGoals: z.string().max(600).default(""),
 });
 
 const EvidenceRow = z.object({
@@ -75,8 +84,10 @@ export const importWorkspaceData = createServerFn({ method: "POST" })
         .insert({
           user_id: userId,
           name: row.name.trim(),
-          year_level: row.yearLevel,
-          subject: row.subject.trim(),
+          phase: row.phase.trim() || "Secondary",
+          grade_or_form: row.gradeOrForm.trim(),
+          learning_area: row.learningArea.trim(),
+          medium_of_instruction: row.mediumOfInstruction.trim() || "English",
         })
         .select("id, name")
         .single();
@@ -117,19 +128,26 @@ export const importWorkspaceData = createServerFn({ method: "POST" })
           preferred_name: preferred,
           sort_order: sortOrder++,
           profile: {
-            nccdCategory: row.nccdCategory.trim() || "Cognitive",
-            nccdLevel: row.nccdLevel.trim() || "Supplementary",
-            primaryDiagnosis: orBlank(row.primaryDiagnosis),
+            supportCategory: row.supportCategory.trim() || "Cognitive",
+            supportLevel: row.supportLevel.trim() || "Level 2",
+            primaryNeed: orBlank(row.primaryNeed),
             functionalDescription: row.functionalDescription.trim(),
+            homeLanguage: row.homeLanguage.trim() || "English",
+            languageOfLearningProficiency: orBlank(row.languageOfLearningProficiency),
             culturalBackground: orBlank(row.culturalBackground),
-            languagesSpoken: orBlank(row.languagesSpoken),
-            ealdLevel: orBlank(row.ealdLevel),
-            traumaFlags: orBlank(row.traumaFlags),
+            totemClan: orBlank(row.totemClan),
+            homeProvince: orBlank(row.homeProvince),
+            guardianName: orBlank(row.guardianName),
+            guardianRelationship: orBlank(row.guardianRelationship),
+            guardianContact: orBlank(row.guardianContact),
+            preferredContactChannel: row.preferredContactChannel.trim() || "WhatsApp",
+            guardianAbroad: /^(y|yes|true|1)$/i.test(row.guardianAbroad.trim()),
+            vulnerabilityFlags: orBlank(row.vulnerabilityFlags),
             knownTriggers: orBlank(row.knownTriggers),
             calmingStrategies: orBlank(row.calmingStrategies),
-            familyCommunicationPref: orBlank(row.familyCommunicationPref),
+            assistiveAids: orBlank(row.assistiveAids),
             strengths: orBlank(row.strengths),
-            iepGoals: orBlank(row.iepGoals),
+            supportGoals: orBlank(row.supportGoals),
           },
         })
         .select("id")
@@ -142,11 +160,18 @@ export const importWorkspaceData = createServerFn({ method: "POST" })
       studentsAdded += 1;
     }
 
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("term_config")
+      .eq("id", userId)
+      .maybeSingle();
+    const termConfig = normaliseTermConfig(profileRow?.term_config);
+
     // --- evidence --------------------------------------------------------
     for (const row of data.evidence) {
       const studentId = studentByName.get(row.studentName.trim().toLowerCase());
       if (!studentId) {
-        errors.push(`Evidence for "${row.studentName}": no matching student — skipped.`);
+        errors.push(`Evidence for "${row.studentName}": no matching learner — skipped.`);
         continue;
       }
       const date = new Date(row.logDate);
@@ -158,7 +183,8 @@ export const importWorkspaceData = createServerFn({ method: "POST" })
         user_id: userId,
         student_id: studentId,
         log_date: date.toISOString().slice(0, 10),
-        week_number: weekNumberFor(date),
+        term: termAndWeekFor(date, termConfig).term,
+        week_number: termAndWeekFor(date, termConfig).week,
         pillar: row.pillar.trim() || "Adjustment",
         evidence_summary: row.evidenceSummary.trim(),
         source: row.source.trim() || "teacher-recorded",
@@ -174,7 +200,7 @@ export const importWorkspaceData = createServerFn({ method: "POST" })
       user_id: userId,
       event_type: "imported",
       surface: "import",
-      summary: `Imported ${classesAdded} classes, ${studentsAdded} students, ${evidenceAdded} evidence entries${
+      summary: `Imported ${classesAdded} classes, ${studentsAdded} learners, ${evidenceAdded} evidence entries${
         errors.length ? ` (${errors.length} rows skipped)` : ""
       }.`,
       success: errors.length === 0,

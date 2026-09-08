@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Sparkles,
   Check,
@@ -115,6 +115,27 @@ function Planner() {
 
   const klass = classes.find((c) => c.id === classId);
   const topic = topics.find((t) => t.id === topicId);
+
+  // Data loads after mount, so keep the selections in sync once it arrives.
+  useEffect(() => {
+    if (!klass && classes.length > 0) {
+      const first = classes[0]!;
+      setClassId(first.id);
+      setSelectedIds(students.filter((s) => s.classId === first.id).map((s) => s.id));
+    }
+  }, [classes, students, klass]);
+
+  useEffect(() => {
+    if (!topic && classTopics.length > 0) setTopicId(classTopics[0]!.id);
+  }, [classTopics, topic]);
+
+  useEffect(() => {
+    if (klass && selectedIds.length === 0 && roster.length > 0 && drafts.length === 0) {
+      setSelectedIds(roster.map((s) => s.id));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, roster.length]);
+
 
   function toggleStudent(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -695,7 +716,7 @@ function ReviewCard({
         <div className="flex flex-wrap gap-2">
           <AiBadge />
           <SupportLevelBadge level={student.profile.supportLevel} />
-          {isMultilingual(student) && <LanguageBadge label={student.profile.homeLanguage} />}
+          {isMultilingual(student) && <LanguageBadge language={student.profile.homeLanguage} />}
           {draft.regenCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
               Regenerated ×{draft.regenCount}

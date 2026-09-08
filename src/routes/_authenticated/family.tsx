@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MessageCircle,
   Loader2,
@@ -14,11 +14,11 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { StudentAvatar } from "@/components/StudentAvatar";
-import { AiBadge, CaldBadge } from "@/components/Badges";
-import { useAppState, newId, weekNumberFor } from "@/lib/app-state";
+import { AiBadge, LanguageBadge } from "@/components/Badges";
+import { useAppState, useTerm, newId } from "@/lib/app-state";
 import { generateFamilyMessage } from "@/lib/family.functions";
 import type { FamilyMessage } from "@/lib/ai-schemas";
-import { isCald } from "@/lib/demo-data";
+import { isMultilingual } from "@/lib/demo-data";
 import { demoUser } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/family")({
@@ -27,20 +27,20 @@ export const Route = createFileRoute("/_authenticated/family")({
   }),
   head: () => ({
     meta: [
-      { title: "Family Communication — Plain-English Messages Home | SameBasis" },
+      { title: "Family Communication — Messages Home | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Draft warm, jargon-free, culturally respectful messages to families about the adjustments in place, and log them as NCCD consultation evidence.",
+          "Draft warm, jargon-free, culturally respectful WhatsApp and SMS messages to families and guardians about the support in place, and log them as consultation evidence.",
       },
       {
         property: "og:title",
-        content: "Family Communication — Plain-English Messages Home | SameBasis",
+        content: "Family Communication — Messages Home | SameBasis Zimbabwe",
       },
       {
         property: "og:description",
         content:
-          "Draft warm, jargon-free, culturally respectful messages to families about the adjustments in place, and log them as NCCD consultation evidence.",
+          "Draft warm, jargon-free, culturally respectful WhatsApp and SMS messages to families and guardians about the support in place, and log them as consultation evidence.",
       },
     ],
   }),
@@ -52,7 +52,7 @@ const PURPOSES = [
   "Share a recent success or piece of progress",
   "Invite the family to a planning conversation about goals",
   "Check in after a difficult week",
-  "Ask about strategies that work well at home",
+  "Ask what works well at home or with the guardian",
   "Confirm agreement before changing an adjustment",
 ];
 
@@ -62,15 +62,20 @@ function isMeaningful(note: string) {
 
 function FamilyPage() {
   const search = Route.useSearch();
-  const { students, classes, adjustments, addEvidenceLog } = useAppState();
+  const { students, classes, adjustments, profile, addEvidenceLog } = useAppState();
+  const term = useTerm();
 
   const [studentId, setStudentId] = useState(search.student ?? students[0]?.id ?? "");
+  useEffect(() => {
+    if (!students.some((s) => s.id === studentId) && students[0]) setStudentId(students[0].id);
+  }, [students, studentId]);
   const [purpose, setPurpose] = useState(PURPOSES[0]);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<FamilyMessage | null>(null);
   const [body, setBody] = useState("");
+  const [sms, setSms] = useState("");
   const [logged, setLogged] = useState(false);
 
   const run = useServerFn(generateFamilyMessage);
@@ -89,32 +94,46 @@ function FamilyPage() {
     const p = student.profile;
     const res = await run({
       data: {
-        studentName: student.preferredName,
+        learnerName: student.preferredName,
         fullName: `${student.firstName} ${student.lastName}`,
-        yearLevel: klass?.yearLevel ?? 8,
-        subject: klass?.subject ?? "Science",
+        gradeOrForm: klass?.gradeOrForm ?? "Form 2",
+        learningArea: klass?.learningArea ?? "Combined Science",
         purpose,
         culturalBackground: p.culturalBackground,
-        languagesSpoken: p.languagesSpoken,
+        homeLanguage: p.homeLanguage,
+        guardianRelationship: p.guardianRelationship,
+        parentInDiaspora: p.parentInDiaspora,
+        preferredContactChannel: p.preferredContactChannel,
+        totemClan: p.totemClan,
         familyCommunicationPref: p.familyCommunicationPref,
         strengths: p.strengths,
-        iepGoals: p.iepGoals,
+        supportGoals: p.supportGoals,
         adjustmentsSummary: studentAdjustments
           .slice(0, 3)
           .map((a) => a.generatedAdjustment)
           .join(" | "),
         teacherNotes: notes,
-        teacherName: demoUser.fullName,
-        schoolName: demoUser.schoolName,
+        teacherName: profile?.fullName ?? demoUser.fullName,
+        schoolName: profile?.schoolName ?? demoUser.schoolName,
       },
     });
     if (res.ok) {
       setMessage(res.result);
-      setBody(res.result.message_body);
+      setBody(res.result.whatsapp_body);
+      setSms(res.result.short_sms_variant);
     } else {
       setError(res.error);
     }
     setLoading(false);
+  }
+
+  async function copySms() {
+    try {
+      await navigator.clipboard.writeText(sms);
+      toast.success("SMS version copied");
+    } catch {
+      toast.error("Could not copy — select the text and copy manually.");
+    }
   }
 
   async function copyMessage() {
@@ -135,29 +154,30 @@ function FamilyPage() {
       adjustmentId: null,
       studentId: student.id,
       logDate: now.toISOString().slice(0, 10),
-      weekNumber: weekNumberFor(now),
+      term: term.forDate(now).term,
+      weekNumber: term.forDate(now).week,
       pillar: "Consultation",
       evidenceSummary: `Message home — ${message.subject_line}. Purpose: ${purpose}.`,
-      source: body === message.message_body ? "AI-generated" : "teacher-edited",
+      source: body === message.whatsapp_body ? "AI-generated" : "teacher-edited",
       createdAt: now.toISOString(),
     });
     setLogged(true);
     toast.success(`Logged for ${student.preferredName}`, {
-      description: "Recorded against the NCCD Consultation pillar.",
+      description: "Recorded against the LSEF Consultation pillar.",
     });
   }
 
   return (
     <AppShell
       title="Family Communication"
-      description="Plain-English, strengths-first messages home. Consultation is a conversation, not a notification."
+      description="Clear, strengths-first messages home over WhatsApp or SMS. Consultation is a conversation, not a notification."
     >
       <div className="flex flex-col gap-6">
         <section className="rounded-xl bg-card p-6 shadow-warm-sm">
           <h2 className="text-lg font-semibold text-foreground">Who are you writing to?</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="section-label">Student</span>
+              <span className="section-label">Learner</span>
               <select
                 value={studentId}
                 onChange={(e) => {
@@ -207,7 +227,8 @@ function FamilyPage() {
                   {student.firstName} {student.lastName}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Family preference: {student.profile.familyCommunicationPref ?? "Not recorded"}
+                  Preferred channel: {student.profile.preferredContactChannel ?? "Not recorded"}
+                  {student.profile.parentInDiaspora ? " · Guardian abroad" : ""}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {studentAdjustments.length}{" "}
@@ -215,9 +236,9 @@ function FamilyPage() {
                   referenced
                 </p>
               </div>
-              {isCald(student) && (
+              {isMultilingual(student) && (
                 <div className="ml-auto">
-                  <CaldBadge label={student.profile.culturalBackground ?? undefined} />
+                  <LanguageBadge language={student.profile.homeLanguage} />
                 </div>
               )}
             </div>
@@ -262,13 +283,24 @@ function FamilyPage() {
                 </p>
               </div>
               <label className="flex flex-col gap-1.5">
-                <span className="section-label">Message (editable before you send)</span>
+                <span className="section-label">WhatsApp message (editable before you send)</span>
                 <textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   rows={12}
                   className="rounded-lg border border-input bg-background p-4 text-sm leading-relaxed"
                 />
+                <span className="text-xs text-muted-foreground">{body.length} characters</span>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="section-label">Short SMS version (for low data or no WhatsApp)</span>
+                <textarea
+                  value={sms}
+                  onChange={(e) => setSms(e.target.value)}
+                  rows={4}
+                  className="rounded-lg border border-input bg-background p-4 text-sm leading-relaxed"
+                />
+                <span className="text-xs text-muted-foreground">{sms.length} characters</span>
               </label>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -296,7 +328,14 @@ function FamilyPage() {
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-semibold text-foreground shadow-warm-sm hover:bg-muted"
                 >
                   <Copy size={18} aria-hidden="true" />
-                  Copy message
+                  Copy WhatsApp message
+                </button>
+                <button
+                  onClick={copySms}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-semibold text-foreground shadow-warm-sm hover:bg-muted"
+                >
+                  <Copy size={18} aria-hidden="true" />
+                  Copy SMS version
                 </button>
                 <button
                   onClick={logConsultation}

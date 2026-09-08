@@ -14,13 +14,13 @@ export const Route = createFileRoute("/_authenticated/classes/$classId")({
       {
         name: "description",
         content:
-          "Class roster with NCCD level, cultural background and trauma-informed context for every student.",
+          "Class roster with support level, home language and trauma-informed context for every learner.",
       },
       { property: "og:title", content: "Class Roster — SameBasis" },
       {
         property: "og:description",
         content:
-          "Class roster with NCCD level, cultural background and trauma-informed context for every student.",
+          "Class roster with support level, home language and trauma-informed context for every learner.",
       },
     ],
   }),
@@ -39,7 +39,7 @@ function ClassRoster() {
   return (
     <AppShell
       title={klass.name}
-      description={`Year ${klass.yearLevel} ${klass.subject} · ${roster.length} students. Select a student to open their full profile.`}
+      description={`${klass.gradeOrForm} ${klass.learningArea} · ${roster.length} learners · taught in ${klass.mediumOfInstruction}. Select a learner to open their full profile.`}
       action={
         <Link
           to="/planner"
