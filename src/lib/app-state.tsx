@@ -241,3 +241,20 @@ export function useStudent(studentId: string | null | undefined): Student | unde
   const { students } = useAppState();
   return students.find((s) => s.id === studentId);
 }
+
+/**
+ * Term and week numbering derived from the school's own configured term dates.
+ */
+export function useTerm() {
+  const { profile } = useAppState();
+  const config = profile?.termConfig ?? DEFAULT_TERM_CONFIG;
+  const now = termAndWeekFor(new Date(), config);
+  return {
+    config,
+    term: now.term,
+    week: now.week,
+    weeksInCurrentTerm: weeksInTerm(config, now.term),
+    label: termLabel(now.term, now.week),
+    forDate: (date: Date) => termAndWeekFor(date, config),
+  };
+}
