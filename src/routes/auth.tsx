@@ -155,6 +155,52 @@ function AuthPage() {
             </p>
           </div>
 
+          {mode === "signup" && (
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium text-foreground">Account type</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      value: "teacher" as StaffRole,
+                      title: "Teacher",
+                      body: "Your own private classroom, planner and evidence log.",
+                    },
+                    {
+                      value: "school_admin" as StaffRole,
+                      title: "School admin",
+                      body: "Create and manage teacher accounts for your school.",
+                    },
+                  ]
+                ).map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-left ${
+                      accountType === option.value
+                        ? "border-primary bg-secondary/50"
+                        : "border-input"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <input
+                        type="radio"
+                        name="accountType"
+                        value={option.value}
+                        checked={accountType === option.value}
+                        onChange={() => setAccountType(option.value)}
+                        className="h-4 w-4 accent-[hsl(var(--primary))]"
+                      />
+                      {option.title}
+                    </span>
+                    <span className="text-xs leading-relaxed text-muted-foreground">
+                      {option.body}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
             {mode === "signup" && (
               <div className="flex flex-col gap-1.5">
