@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAppState } from "@/lib/app-state";
-import { NccdLevelBadge } from "@/components/Badges";
+import { SupportLevelBadge } from "@/components/Badges";
 
 export const Route = createFileRoute("/_authenticated/classes/")({
   head: () => ({
@@ -11,13 +11,13 @@ export const Route = createFileRoute("/_authenticated/classes/")({
       {
         name: "description",
         content:
-          "Every class you teach, with the number of students carrying an active NCCD adjustment profile.",
+          "Every class you teach, with the number of learners carrying an active support profile.",
       },
       { property: "og:title", content: "My Classes — SameBasis" },
       {
         property: "og:description",
         content:
-          "Every class you teach, with the number of students carrying an active NCCD adjustment profile.",
+          "Every class you teach, with the number of learners carrying an active support profile.",
       },
     ],
   }),
@@ -48,7 +48,7 @@ function Classes() {
                     {c.name}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Year {c.yearLevel} · {c.subject} · {roster.length} students
+                    {c.gradeOrForm} · {c.learningArea} · {roster.length} learners
                   </p>
                 </div>
                 <ArrowRight
@@ -59,7 +59,7 @@ function Classes() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {roster.map((s) => (
-                  <NccdLevelBadge key={s.id} level={s.profile.nccdLevel} />
+                  <SupportLevelBadge key={s.id} level={s.profile.supportLevel} />
                 ))}
               </div>
             </Link>

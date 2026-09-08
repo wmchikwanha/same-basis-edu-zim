@@ -695,7 +695,7 @@ function ReviewCard({
         <div className="flex flex-wrap gap-2">
           <AiBadge />
           <SupportLevelBadge level={student.profile.supportLevel} />
-          {isMultilingual(student) && <LanguageBadge label={student.profile.homeLanguage} />}
+          {isMultilingual(student) && <LanguageBadge language={student.profile.homeLanguage} />}
           {draft.regenCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
               Regenerated ×{draft.regenCount}

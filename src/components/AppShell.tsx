@@ -127,7 +127,7 @@ export function AppShell({
   useEffect(() => setMobileOpen(false), [pathname]);
   useEffect(() => {
     setToday(
-      new Date().toLocaleDateString("en-AU", {
+      new Date().toLocaleDateString("en-ZW", {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -177,7 +177,7 @@ export function AppShell({
                 {profile?.schoolName ?? demoUser.schoolName}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {today || "\u00a0"} · {profile?.state ?? demoUser.state}
+                {today || "\u00a0"} · {profile?.province ?? demoUser.province}
               </p>
             </div>
             <button

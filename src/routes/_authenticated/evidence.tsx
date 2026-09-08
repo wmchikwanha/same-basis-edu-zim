@@ -11,44 +11,46 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
-import { useAppState, weekNumberFor, newId } from "@/lib/app-state";
+import { useAppState, useTerm, newId } from "@/lib/app-state";
 import { recordActivity } from "@/lib/activity";
 import { StudentAvatar } from "@/components/StudentAvatar";
-import { NccdLevelBadge, PillarBadge } from "@/components/Badges";
-import type { NccdPillar } from "@/lib/demo-data";
+import { SupportLevelBadge, PillarBadge } from "@/components/Badges";
+import { LSEF_PILLARS, type LsefPillar } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/evidence")({
   head: () => ({
     meta: [
-      { title: "Evidence Log — NCCD Tracking | SameBasis" },
+      { title: "Evidence Log — Learner Support Evidence | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Track NCCD evidence across the 10-week period by pillar and student, add consultation or review notes, and export an evidence pack for census.",
+          "Track learner support evidence across the term by pillar and learner, add consultation or review notes, and export an evidence pack for your school.",
       },
-      { property: "og:title", content: "Evidence Log — NCCD Tracking | SameBasis" },
+      { property: "og:title", content: "Evidence Log — Learner Support Evidence | SameBasis Zimbabwe" },
       {
         property: "og:description",
         content:
-          "Track NCCD evidence across the 10-week period by pillar and student, add consultation or review notes, and export an evidence pack for census.",
+          "Track learner support evidence across the term by pillar and learner, add consultation or review notes, and export an evidence pack for your school.",
       },
     ],
   }),
   component: EvidencePage,
 });
 
-const WEEKS = Array.from({ length: 10 }, (_, i) => i + 1);
-const PILLARS: NccdPillar[] = ["Consultation", "Adjustment", "Monitoring", "Review"];
+const PILLARS: LsefPillar[] = LSEF_PILLARS;
 
 function EvidencePage() {
   const { students, evidenceLogs, addEvidenceLog } = useAppState();
-  const currentWeek = weekNumberFor(new Date());
+  const term = useTerm();
+  const currentWeek = term.week;
+  const totalWeeks = term.weeksInCurrentTerm;
+  const WEEKS = Array.from({ length: totalWeeks }, (_, i) => i + 1);
 
-  const [pillarFilter, setPillarFilter] = useState<NccdPillar | "all">("all");
+  const [pillarFilter, setPillarFilter] = useState<LsefPillar | "all">("all");
   const [studentFilter, setStudentFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [newStudentId, setNewStudentId] = useState(students[0]?.id ?? "");
-  const [newPillar, setNewPillar] = useState<NccdPillar>("Consultation");
+  const [newPillar, setNewPillar] = useState<LsefPillar>("Consultation");
   const [newSummary, setNewSummary] = useState("");
 
   const filtered = useMemo(
@@ -62,7 +64,7 @@ function EvidencePage() {
   );
 
   const byStudent = students.map((s) => {
-    const logs = evidenceLogs.filter((l) => l.studentId === s.id);
+    const logs = evidenceLogs.filter((l) => l.studentId === s.id && l.term === term.term);
     const weeks = new Set(logs.map((l) => l.weekNumber));
     const pillars = new Set(logs.map((l) => l.pillar));
     return { student: s, logs, weeks, pillars };
@@ -79,15 +81,16 @@ function EvidencePage() {
 
   function exportCsv() {
     const rows = [
-      ["Student", "Date", "Week", "Pillar", "Level of adjustment", "Source", "Evidence summary"],
+      ["Learner", "Date", "Term", "Week", "Pillar", "Support level", "Source", "Evidence summary"],
       ...filtered.map((l) => {
         const s = students.find((st) => st.id === l.studentId);
         return [
           s ? `${s.firstName} ${s.lastName}` : l.studentId,
           l.logDate,
+          String(l.term),
           String(l.weekNumber),
           l.pillar,
-          s?.profile.nccdLevel ?? "",
+          s?.profile.supportLevel ?? "",
           l.source,
           l.evidenceSummary,
         ];
@@ -99,13 +102,13 @@ function EvidencePage() {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `samebasis-nccd-evidence-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `samebasis-evidence-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     recordActivity({
       eventType: "exported",
       surface: "evidence",
-      summary: `Exported ${filtered.length} evidence entries for the census pack.`,
+      summary: `Exported ${filtered.length} evidence entries for the school evidence pack.`,
     });
   }
 
@@ -120,7 +123,8 @@ function EvidencePage() {
       adjustmentId: null,
       studentId: newStudentId,
       logDate: now.toISOString().slice(0, 10),
-      weekNumber: weekNumberFor(now),
+      term: term.forDate(now).term,
+      weekNumber: term.forDate(now).week,
       pillar: newPillar,
       evidenceSummary: newSummary.trim(),
       source: "teacher-recorded",
@@ -134,7 +138,7 @@ function EvidencePage() {
   return (
     <AppShell
       title="Evidence Log"
-      description="Every implemented adjustment is auto-tagged by NCCD pillar and tracked against the 10-week evidence period."
+      description="Every implemented adjustment is tagged by LSEF pillar and tracked against your school term."
       action={
         <div className="flex flex-wrap gap-2 print:hidden">
           <button
@@ -166,14 +170,16 @@ function EvidencePage() {
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl bg-card p-5 shadow-warm-sm">
             <p className="section-label">Current week</p>
-            <p className="mt-2 text-3xl font-bold text-foreground">{currentWeek} / 10</p>
-            <p className="mt-1 text-xs text-muted-foreground">NCCD evidence period</p>
+            <p className="mt-2 text-3xl font-bold text-foreground">
+              {currentWeek} / {totalWeeks}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Term {term.term} evidence period</p>
           </div>
           <div className="rounded-xl bg-card p-5 shadow-warm-sm">
             <p className="section-label">Evidence completeness</p>
             <p className="mt-2 text-3xl font-bold text-foreground">{completeness}%</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {covered} of {students.length} students
+              {covered} of {students.length} learners
             </p>
           </div>
           <div className="rounded-xl bg-card p-5 shadow-warm-sm">
@@ -186,7 +192,7 @@ function EvidencePage() {
             <p className="mt-2 text-3xl font-bold text-foreground">
               {allFourPillars} / {students.length}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">Students with full pillar coverage</p>
+            <p className="mt-1 text-xs text-muted-foreground">Learners with full pillar coverage</p>
           </div>
         </section>
 
@@ -220,7 +226,7 @@ function EvidencePage() {
             </p>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <label className="flex flex-col gap-1.5">
-                <span className="section-label">Student</span>
+                <span className="section-label">Learner</span>
                 <select
                   value={newStudentId}
                   onChange={(e) => setNewStudentId(e.target.value)}
@@ -237,7 +243,7 @@ function EvidencePage() {
                 <span className="section-label">Pillar</span>
                 <select
                   value={newPillar}
-                  onChange={(e) => setNewPillar(e.target.value as NccdPillar)}
+                  onChange={(e) => setNewPillar(e.target.value as LsefPillar)}
                   className="min-h-[44px] rounded-lg border border-input bg-background px-3 text-sm"
                 >
                   {PILLARS.map((p) => (
@@ -253,7 +259,7 @@ function EvidencePage() {
                   value={newSummary}
                   onChange={(e) => setNewSummary(e.target.value)}
                   rows={3}
-                  placeholder="e.g. Phone conversation with mum about seating and noise; agreed to trial the front-left desk for a fortnight."
+                  placeholder="e.g. WhatsApp conversation with the guardian about seating and noise; agreed to try the front desk for two weeks."
                   className="rounded-lg border border-input bg-background p-3 text-sm"
                 />
               </label>
@@ -269,15 +275,15 @@ function EvidencePage() {
         )}
 
         <section className="overflow-x-auto rounded-xl bg-card p-5 shadow-warm-sm">
-          <h2 className="section-label mb-4">10-week coverage</h2>
+          <h2 className="section-label mb-4">Term {term.term} coverage</h2>
           <table className="w-full min-w-[640px] border-separate border-spacing-y-2 text-sm">
             <caption className="sr-only">
-              Weekly NCCD evidence coverage for each student across the ten week period
+              Weekly evidence coverage for each learner across the school term
             </caption>
             <thead>
               <tr>
                 <th scope="col" className="pb-2 text-left font-medium text-muted-foreground">
-                  Student
+                  Learner
                 </th>
                 {WEEKS.map((w) => (
                   <th
@@ -300,7 +306,7 @@ function EvidencePage() {
                         <span className="block font-medium text-foreground">
                           {student.preferredName} {student.lastName}
                         </span>
-                        <NccdLevelBadge level={student.profile.nccdLevel} />
+                        <SupportLevelBadge level={student.profile.supportLevel} />
                       </span>
                     </span>
                   </th>
@@ -358,7 +364,7 @@ function EvidencePage() {
               <select
                 id="pillar-filter"
                 value={pillarFilter}
-                onChange={(e) => setPillarFilter(e.target.value as NccdPillar | "all")}
+                onChange={(e) => setPillarFilter(e.target.value as LsefPillar | "all")}
                 className="min-h-[44px] rounded-lg border border-input bg-background px-3 text-sm"
               >
                 <option value="all">All pillars</option>
@@ -369,7 +375,7 @@ function EvidencePage() {
                 ))}
               </select>
               <label className="sr-only" htmlFor="student-filter">
-                Filter by student
+                Filter by learner
               </label>
               <select
                 id="student-filter"
@@ -377,7 +383,7 @@ function EvidencePage() {
                 onChange={(e) => setStudentFilter(e.target.value)}
                 className="min-h-[44px] rounded-lg border border-input bg-background px-3 text-sm"
               >
-                <option value="all">All students</option>
+                <option value="all">All learners</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.preferredName} {s.lastName}
@@ -413,13 +419,13 @@ function EvidencePage() {
                   <li key={log.id} className="rounded-xl bg-card p-5 shadow-warm-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold text-foreground">
-                        {s ? `${s.preferredName} ${s.lastName}` : "Student"}
+                        {s ? `${s.preferredName} ${s.lastName}` : "Learner"}
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <PillarBadge pillar={log.pillar} />
                         <span className="text-xs text-muted-foreground">
-                          Week {log.weekNumber} ·{" "}
-                          {new Date(log.logDate).toLocaleDateString("en-AU", {
+                          Term {log.term} · Week {log.weekNumber} ·{" "}
+                          {new Date(log.logDate).toLocaleDateString("en-ZW", {
                             day: "numeric",
                             month: "short",
                             year: "numeric",

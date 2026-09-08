@@ -6,29 +6,30 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { AuditTrail } from "@/components/AuditTrail";
 import { startGuidedTour } from "@/components/GuidedTour";
-import { useAppState } from "@/lib/app-state";
+import { useAppState, DEFAULT_TERM_CONFIG, type TermConfig } from "@/lib/app-state";
+import { SCHOOL_PHASES, SCHOOL_TYPES, PHASE_LABEL, ZIM_PROVINCES } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — School, Year Level and AI Consent | SameBasis" },
+      { title: "Settings — School, Term Dates and AI Consent | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Edit your school name, year level and assessment context so generated adjustments and evidence packs match your setting, and manage AI processing consent.",
+          "Edit your school name, type, province, phase and term dates so generated adjustments and evidence packs match your school, and manage AI processing consent.",
       },
-      { property: "og:title", content: "Settings — School, Year Level and AI Consent | SameBasis" },
+      { property: "og:title", content: "Settings — School, Term Dates and AI Consent | SameBasis Zimbabwe" },
       {
         property: "og:description",
         content:
-          "Edit your school name, year level and assessment context, review how AI is used, and reset your trial workspace.",
+          "Edit your school details and term dates, review how AI is used, and reset your trial workspace.",
       },
     ],
   }),
   component: SettingsPage,
 });
 
-const STATES = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
+
 
 function SettingsPage() {
   const { profile, adjustments, evidenceLogs, resetDemo, saveProfile } = useAppState();
@@ -36,8 +37,10 @@ function SettingsPage() {
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("");
   const [schoolName, setSchoolName] = useState("");
-  const [state, setState] = useState("NSW");
-  const [yearLevel, setYearLevel] = useState(8);
+  const [schoolType, setSchoolType] = useState<string>("Government");
+  const [province, setProvince] = useState<string>("Harare");
+  const [phase, setPhase] = useState<string>("Secondary");
+  const [termConfig, setTermConfig] = useState<TermConfig>(DEFAULT_TERM_CONFIG);
   const [assessmentContext, setAssessmentContext] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -46,8 +49,10 @@ function SettingsPage() {
     setFullName(profile.fullName);
     setRole(profile.role);
     setSchoolName(profile.schoolName);
-    setState(profile.state);
-    setYearLevel(profile.yearLevel);
+    setSchoolType(profile.schoolType);
+    setProvince(profile.province);
+    setPhase(profile.phase);
+    setTermConfig(profile.termConfig);
     setAssessmentContext(profile.assessmentContext);
   }, [profile]);
 
@@ -55,7 +60,16 @@ function SettingsPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      await saveProfile({ fullName, role, schoolName, state, yearLevel, assessmentContext });
+      await saveProfile({
+        fullName,
+        role,
+        schoolName,
+        schoolType,
+        province,
+        phase,
+        termConfig,
+        assessmentContext,
+      });
       toast.success("Settings saved", {
         description: "New adjustments and evidence packs will use this context.",
       });
@@ -132,29 +146,43 @@ function SettingsPage() {
                 />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="section-label">Jurisdiction</span>
+                <span className="section-label">School type</span>
                 <select
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
+                  value={schoolType}
+                  onChange={(e) => setSchoolType(e.target.value)}
                   className={inputClass}
                 >
-                  {STATES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
+                  {SCHOOL_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="section-label">Year level</span>
+                <span className="section-label">Province</span>
                 <select
-                  value={yearLevel}
-                  onChange={(e) => setYearLevel(Number(e.target.value))}
+                  value={province}
+                  onChange={(e) => setProvince(e.target.value)}
                   className={inputClass}
                 >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((y) => (
-                    <option key={y} value={y}>
-                      Year {y}
+                  {ZIM_PROVINCES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="section-label">Phase</span>
+                <select
+                  value={phase}
+                  onChange={(e) => setPhase(e.target.value)}
+                  className={inputClass}
+                >
+                  {SCHOOL_PHASES.map((p) => (
+                    <option key={p} value={p}>
+                      {PHASE_LABEL[p]}
                     </option>
                   ))}
                 </select>
@@ -166,13 +194,58 @@ function SettingsPage() {
                   onChange={(e) => setAssessmentContext(e.target.value)}
                   rows={4}
                   maxLength={600}
-                  placeholder="e.g. Term 3 depth study, 400-word scientific report, marked against the NSW Stage 4 Science outcomes. Practicals run in double periods."
+                  placeholder="e.g. Term 3 end-of-term test, ZIMSEC-style structured questions, 40 learners, one shared textbook per desk, practicals run in double periods."
                   className="rounded-lg border border-input bg-background p-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <span className="text-xs text-muted-foreground">
                   {assessmentContext.length}/600 characters
                 </span>
               </label>
+            </div>
+          </section>
+
+          <section className="rounded-xl bg-card p-6 shadow-warm-sm">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <School size={20} className="text-primary" aria-hidden="true" />
+              Term dates
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Zimbabwe's academic year runs in three terms. Evidence is numbered by term and week
+              using these dates, so set them to match your school calendar.
+            </p>
+            <div className="mt-4 flex flex-col gap-4">
+              {(["term1", "term2", "term3"] as const).map((key, i) => (
+                <div key={key} className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="section-label">Term {i + 1} starts</span>
+                    <input
+                      type="date"
+                      value={termConfig[key].start}
+                      onChange={(e) =>
+                        setTermConfig((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], start: e.target.value },
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="section-label">Term {i + 1} ends</span>
+                    <input
+                      type="date"
+                      value={termConfig[key].end}
+                      onChange={(e) =>
+                        setTermConfig((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], end: e.target.value },
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -195,13 +268,13 @@ function SettingsPage() {
             <p>
               <strong className="text-foreground">When AI is used:</strong> only when you press
               Generate in the Lesson Planner, Crisis Guidance or Family Messages. Nothing is sent
-              in the background, and browsing student profiles or the evidence log involves no AI.
+              in the background, and browsing learner profiles or the evidence log involves no AI.
             </p>
             <p>
-              <strong className="text-foreground">What is sent:</strong> the student profile fields
+              <strong className="text-foreground">What is sent:</strong> the learner profile fields
               shown on screen (functional impact, cultural and trauma context, strengths and
               goals), your class, topic and assessment context. Never enter real, identifying
-              student information during the trial.
+              learner information during the trial.
             </p>
             <p>
               <strong className="text-foreground">Limitations to review:</strong> output is a
@@ -222,7 +295,7 @@ function SettingsPage() {
               <ShieldCheck size={14} aria-hidden="true" />
               {profile?.aiConsent ? "Consent given" : "Consent not yet given"}
               {profile?.aiConsent && profile.aiConsentAt
-                ? ` · ${new Date(profile.aiConsentAt).toLocaleDateString("en-AU")}`
+                ? ` · ${new Date(profile.aiConsentAt).toLocaleDateString("en-ZW")}`
                 : ""}
             </span>
             <button
@@ -290,8 +363,8 @@ function SettingsPage() {
 
         <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Your workspace is private to your account. All students in this trial are synthetic —
-          never enter real student information.
+          Your workspace is private to your account. All learners in this trial are synthetic —
+          never enter real learner information.
         </p>
       </div>
     </AppShell>

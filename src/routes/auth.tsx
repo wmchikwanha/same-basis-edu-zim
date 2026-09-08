@@ -123,7 +123,7 @@ function AuthPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "signup"
-              ? "Your own classroom, pre-populated with six synthetic student profiles."
+              ? "Your own classroom, pre-populated with three classes and nine synthetic Zimbabwean learner profiles."
               : "Pick up where you left off."}
           </p>
 
@@ -193,11 +193,11 @@ function AuthPage() {
                   AI processing consent
                 </p>
                 <p>
-                  SameBasis sends student context to an AI model{" "}
+                  SameBasis sends learner context to an AI model{" "}
                   <strong>only when you press Generate</strong> in the Lesson Planner, Crisis
                   Guidance or Family Messages — never in the background. Suggestions are drafts,
                   not professional judgements: they can be generic or wrong, so review, edit or
-                  decline each one. Nothing becomes NCCD evidence until you implement it. Full
+                  decline each one. Nothing becomes support evidence until you implement it. Full
                   limitations are in Help &amp; Info, and you can withdraw consent any time in
                   Settings.
                 </p>
@@ -210,7 +210,7 @@ function AuthPage() {
                   />
                   <span>
                     I understand how AI is used and consent to AI processing of the synthetic
-                    student context I enter.
+                    learner context I enter.
                   </span>
                 </label>
               </div>
@@ -255,8 +255,8 @@ function AuthPage() {
 
         <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
           <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Every account gets its own private classroom. Student profiles in this trial are
-          synthetic — never enter real student information.
+          Every account gets its own private classroom. Learner profiles in this trial are
+          synthetic — never enter real learner information.
         </p>
       </main>
 

@@ -12,20 +12,20 @@ import { brand, footerText } from "@/lib/brand";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SameBasis | Inclusive teaching adjustments for Australian classrooms" },
+      { title: "SameBasis Zimbabwe | Inclusive teaching adjustments for Zimbabwean classrooms" },
       {
         name: "description",
         content:
-          "SameBasis turns disability, cultural and trauma context into practical, NCCD-ready classroom adjustments — generated in seconds and always teacher-reviewed.",
+          "SameBasis turns disability, home-language and wellbeing context into practical classroom adjustments for Zimbabwean teachers — generated in seconds and always teacher-reviewed.",
       },
       {
         property: "og:title",
-        content: "SameBasis | Inclusive teaching adjustments, ready for the next lesson",
+        content: "SameBasis Zimbabwe | Inclusive teaching adjustments, ready for the next lesson",
       },
       {
         property: "og:description",
         content:
-          "Moment-specific adjustments, crisis guidance, family messages and NCCD evidence in one warm, teacher-controlled tool.",
+          "Moment-specific adjustments, calm-down guidance, WhatsApp family messages and learner support evidence in one teacher-controlled tool.",
       },
     ],
   }),
@@ -36,22 +36,22 @@ const features = [
   {
     icon: Sparkles,
     title: "Adjustment generator",
-    body: "Pick a class and a curriculum topic. Get one specific, usable adjustment per student — with the UDL benefit, the cultural read and the trauma read spelled out.",
+    body: "Pick a class and a curriculum topic. Get one specific, usable adjustment per learner — with the UDL benefit, the cultural read and the trauma read spelled out.",
   },
   {
     icon: HeartPulse,
     title: "Moment-of-crisis guidance",
-    body: "Trauma-informed steps, the exact words to use, what not to do, and clear escalation criteria for the student in front of you.",
+    body: "Trauma-informed steps, the exact words to use, what not to do, and clear escalation criteria for the learner in front of you.",
   },
   {
     icon: MessageCircle,
     title: "Family communication",
-    body: "Strengths-first messages home in plain English, shaped by each family's language and communication preference.",
+    body: "Strengths-first WhatsApp or SMS messages home, shaped by each family's home language and preferred way of being contacted.",
   },
   {
     icon: ClipboardCheck,
-    title: "NCCD evidence, automatically",
-    body: "Every adjustment you implement becomes a dated evidence entry across the four NCCD pillars, exportable for census.",
+    title: "Support evidence, automatically",
+    body: "Every adjustment you implement becomes a dated entry across the four Learner Support Evidence Framework pillars — Consultation, Adjustment, Monitoring and Review — exportable for school records.",
   },
 ];
 
@@ -76,13 +76,13 @@ function Landing() {
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 sm:px-6">
         <section className="py-14 sm:py-20">
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">
-            Australian classrooms · NCCD ready
+            Zimbabwean classrooms · Learner Support Evidence Framework
           </p>
           <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-            Every student. Same basis for learning.
+            Every learner. Same basis for learning.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {brand.positioning} SameBasis reads the whole child — disability, culture, trauma and
+            {brand.positioning} SameBasis reads the whole child — disability, home language, culture, wellbeing and
             strengths — and hands you one adjustment you can actually use in the next lesson.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -102,7 +102,7 @@ function Landing() {
           </div>
           <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
             <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Trial accounts open instantly with a temporary email address. All student data in the
+            Trial accounts open instantly with a temporary email address. All learner data in the
             trial is synthetic.
           </p>
         </section>

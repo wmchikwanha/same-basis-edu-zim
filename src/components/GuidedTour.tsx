@@ -24,7 +24,7 @@ const steps: Step[] = [
   {
     selector: '[data-tour="nav-/evidence"]',
     title: "2. Evidence builds itself",
-    body: "Anything you implement is logged against the right NCCD pillar, with week-by-week coverage and a CSV export for census.",
+    body: "Anything you implement is logged against the right Learner Support Evidence Framework pillar, with term-by-term coverage and a CSV export for your school records.",
   },
   {
     selector: '[data-tour="nav-/family"]',
