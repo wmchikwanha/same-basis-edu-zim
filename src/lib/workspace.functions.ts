@@ -21,8 +21,8 @@ const AdjustmentSchema = z.object({
   culturalNote: z.string().nullable(),
   traumaNote: z.string().nullable(),
   rationale: z.string(),
-  nccdPillar: z.string(),
-  evidenceType: z.string(),
+  pillar: z.string(),
+  supportLevelAtTime: z.string(),
   teacherAction: z.string().nullable(),
   status: z.string(),
   createdAt: z.string(),
@@ -34,12 +34,15 @@ const EvidenceSchema = z.object({
   adjustmentId: z.string().nullable(),
   studentId: z.string(),
   logDate: z.string(),
+  term: z.number(),
   weekNumber: z.number(),
   pillar: z.string(),
   evidenceSummary: z.string(),
   source: z.string(),
   createdAt: z.string(),
 });
+
+const TermDatesSchema = z.object({ start: z.string(), end: z.string() });
 
 export const loadWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -76,10 +79,18 @@ export const updateProfile = createServerFn({ method: "POST" })
       .object({
         fullName: z.string().min(1).max(80).optional(),
         schoolName: z.string().min(1).max(120).optional(),
-        state: z.string().min(1).max(20).optional(),
+        schoolType: z.string().min(1).max(40).optional(),
+        province: z.string().min(1).max(40).optional(),
         role: z.string().min(1).max(60).optional(),
-        yearLevel: z.number().int().min(1).max(12).optional(),
+        phase: z.string().min(1).max(40).optional(),
         assessmentContext: z.string().max(600).optional(),
+        termConfig: z
+          .object({
+            term1: TermDatesSchema,
+            term2: TermDatesSchema,
+            term3: TermDatesSchema,
+          })
+          .optional(),
         aiConsent: z.boolean().optional(),
       })
       .parse(input),
@@ -90,10 +101,15 @@ export const updateProfile = createServerFn({ method: "POST" })
     };
     if (data.fullName !== undefined) patch.full_name = data.fullName;
     if (data.schoolName !== undefined) patch.school_name = data.schoolName;
-    if (data.state !== undefined) patch.state = data.state;
+    if (data.schoolType !== undefined) patch.school_type = data.schoolType;
+    if (data.province !== undefined) patch.province = data.province;
     if (data.role !== undefined) patch.role = data.role;
-    if (data.yearLevel !== undefined) patch.year_level = data.yearLevel;
+    if (data.phase !== undefined) patch.phase = data.phase;
     if (data.assessmentContext !== undefined) patch.assessment_context = data.assessmentContext;
+    if (data.termConfig !== undefined) {
+      patch.term_config =
+        data.termConfig as unknown as Database["public"]["Tables"]["profiles"]["Update"]["term_config"];
+    }
     if (data.aiConsent !== undefined) {
       patch.ai_consent = data.aiConsent;
       patch.ai_consent_at = data.aiConsent ? new Date().toISOString() : null;

@@ -1,6 +1,11 @@
-import { isCald, hasTrauma, type Student } from "@/lib/demo-data";
+import {
+  isMultilingual,
+  hasTrauma,
+  SUPPORT_CATEGORY_LABEL,
+  type Student,
+} from "@/lib/demo-data";
 import { StudentAvatar } from "./StudentAvatar";
-import { CaldBadge, NccdLevelBadge, TraumaBadge } from "./Badges";
+import { LanguageBadge, SupportLevelBadge, TraumaBadge } from "./Badges";
 
 export function StudentCard({
   student,
@@ -9,6 +14,7 @@ export function StudentCard({
   student: Student;
   onClick: (student: Student) => void;
 }) {
+  const p = student.profile;
   return (
     <button
       type="button"
@@ -22,19 +28,15 @@ export function StudentCard({
             {student.preferredName} {student.lastName}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {student.profile.nccdCategory}
-            {student.profile.primaryDiagnosis
-              ? ` · ${student.profile.primaryDiagnosis}`
-              : " · No diagnosis disclosed"}
+            {SUPPORT_CATEGORY_LABEL[p.supportCategory] ?? p.supportCategory}
+            {p.primaryNeed ? ` · ${p.primaryNeed}` : ""}
           </p>
         </div>
       </div>
-      <p className="line-clamp-2 text-sm text-muted-foreground">
-        {student.profile.functionalDescription}
-      </p>
+      <p className="line-clamp-2 text-sm text-muted-foreground">{p.functionalDescription}</p>
       <div className="flex flex-wrap gap-2">
-        <NccdLevelBadge level={student.profile.nccdLevel} />
-        {isCald(student) && <CaldBadge label={student.profile.culturalBackground ?? undefined} />}
+        <SupportLevelBadge level={p.supportLevel} />
+        {isMultilingual(student) && <LanguageBadge language={p.homeLanguage} />}
         {hasTrauma(student) && <TraumaBadge />}
       </div>
     </button>
