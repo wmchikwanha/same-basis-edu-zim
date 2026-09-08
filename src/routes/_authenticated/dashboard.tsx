@@ -8,9 +8,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { useAppState, weekNumberFor } from "@/lib/app-state";
+import { useAppState, useTerm } from "@/lib/app-state";
 import { demoUser } from "@/lib/brand";
-import { NccdLevelBadge } from "@/components/Badges";
+import { SupportLevelBadge } from "@/components/Badges";
 import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -20,13 +20,13 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       {
         name: "description",
         content:
-          "See today's classes, NCCD evidence completeness and recent reasonable adjustments for your students at a glance.",
+          "See today's classes, learner support evidence coverage and recent reasonable adjustments for your learners at a glance.",
       },
       { property: "og:title", content: "SameBasis Dashboard — Inclusive Teaching Decision Support" },
       {
         property: "og:description",
         content:
-          "See today's classes, NCCD evidence completeness and recent reasonable adjustments for your students at a glance.",
+          "See today's classes, learner support evidence coverage and recent reasonable adjustments for your learners at a glance.",
       },
     ],
   }),
@@ -58,6 +58,7 @@ function StatCard({
 
 function Dashboard() {
   const { students, classes, adjustments, evidenceLogs, hydrated } = useAppState();
+  const term = useTerm();
   const [greeting, setGreeting] = useState("Hello");
 
   useEffect(() => {
@@ -66,7 +67,7 @@ function Dashboard() {
   }, []);
 
   const implemented = adjustments.filter((a) => a.status === "implemented");
-  const currentWeek = weekNumberFor(new Date());
+
   const studentsWithEvidence = new Set(evidenceLogs.map((l) => l.studentId));
   const completeness = Math.round((studentsWithEvidence.size / students.length) * 100);
   const awaitingEvidence = students.filter((s) => !studentsWithEvidence.has(s.id));
@@ -76,7 +77,7 @@ function Dashboard() {
       title={`${greeting}, ${demoUser.firstName}.`}
       description={
         hydrated
-          ? `You have ${students.length} students with active adjustment profiles today.`
+          ? `You have ${students.length} learners with active support profiles today.`
           : "Loading your classroom…"
       }
       action={
@@ -92,26 +93,27 @@ function Dashboard() {
       <div className="flex flex-col gap-6">
         <section className="rounded-xl bg-primary p-6 text-primary-foreground shadow-warm-md">
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-primary-foreground/75">
-            Term 3 · Week {currentWeek} of 10
+            Term {term.term} · Week {term.week} of {term.weeksInCurrentTerm}
           </p>
           <h2 className="mt-2 max-w-2xl text-xl font-semibold sm:text-2xl">
-            Six students, six different entry points into Chemical Reactions.
+            One lesson, many entry points — every learner on the same basis.
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-primary-foreground/85">
-            SameBasis connects disability, culture and curriculum so the adjustment you make in
-            the next five minutes is specific, defensible and already logged for NCCD.
+            SameBasis connects learner needs, home language and the ZIMSEC syllabus so the
+            adjustment you make in the next five minutes is practical, respectful and already
+            recorded as school evidence.
           </p>
         </section>
 
         <section aria-label="Quick statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            label="Students"
+            label="Learners"
             value={String(students.length)}
-            hint="Across 1 class"
+            hint={`Across ${classes.length} ${classes.length === 1 ? "class" : "classes"}`}
             icon={Users}
           />
           <StatCard
-            label="NCCD profiles"
+            label="Support profiles"
             value={String(students.length)}
             hint="All profiles complete"
             icon={ClipboardCheck}
@@ -125,7 +127,7 @@ function Dashboard() {
           <StatCard
             label="Evidence completeness"
             value={`${completeness}%`}
-            hint={`${studentsWithEvidence.size} of ${students.length} students have logged evidence`}
+            hint={`${studentsWithEvidence.size} of ${students.length} learners have logged evidence`}
             icon={Clock}
           />
         </section>
@@ -146,15 +148,15 @@ function Dashboard() {
                       {c.name}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Year {c.yearLevel} {c.subject} ·{" "}
-                      {students.filter((s) => s.classId === c.id).length} students with active
-                      profiles
+                      {c.gradeOrForm} {c.learningArea} ·{" "}
+                      {students.filter((s) => s.classId === c.id).length} learners with active
+                      support profiles
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {students
                         .filter((s) => s.classId === c.id)
                         .map((s) => (
-                          <NccdLevelBadge key={s.id} level={s.profile.nccdLevel} />
+                          <SupportLevelBadge key={s.id} level={s.profile.supportLevel} />
                         ))}
                     </div>
                   </div>
@@ -173,8 +175,8 @@ function Dashboard() {
             <div className="rounded-xl bg-accent/20 p-5">
               <p className="text-sm text-foreground">
                 {awaitingEvidence.length === 0
-                  ? "Every student has evidence logged this cycle. Nothing needs your attention."
-                  : `${awaitingEvidence.length} ${awaitingEvidence.length === 1 ? "student has" : "students have"} no evidence logged yet in this 10-week cycle. There is still time.`}
+                  ? "Every learner has evidence logged this term. Nothing needs your attention."
+                  : `${awaitingEvidence.length} ${awaitingEvidence.length === 1 ? "learner has" : "learners have"} no evidence logged yet this term. There is still time.`}
               </p>
               {awaitingEvidence.length > 0 && (
                 <ul className="mt-3 flex flex-col gap-1.5 text-sm text-foreground">
@@ -205,7 +207,7 @@ function Dashboard() {
                     return (
                       <li key={a.id} className="text-sm">
                         <p className="font-medium text-foreground">
-                          {s?.preferredName ?? "Student"} · {a.status}
+                          {s?.preferredName ?? "Learner"} · {a.status}
                         </p>
                         <p className="line-clamp-2 text-muted-foreground">
                           {a.generatedAdjustment}
