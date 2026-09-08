@@ -50,6 +50,10 @@ function EvidencePage() {
   const [studentFilter, setStudentFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [newStudentId, setNewStudentId] = useState(students[0]?.id ?? "");
+  useEffect(() => {
+    if (!students.some((s) => s.id === newStudentId) && students[0]) setNewStudentId(students[0].id);
+  }, [students, newStudentId]);
+
   const [newPillar, setNewPillar] = useState<LsefPillar>("Consultation");
   const [newSummary, setNewSummary] = useState("");
 
