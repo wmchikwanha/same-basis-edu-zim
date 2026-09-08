@@ -17,7 +17,14 @@ import type {
   EvidenceLog,
   Student,
 } from "./demo-data";
-import { TERM_START, newId, weekNumberFor } from "./term";
+import {
+  DEFAULT_TERM_CONFIG,
+  newId,
+  termAndWeekFor,
+  termLabel,
+  weeksInTerm,
+  type TermConfig,
+} from "./term";
 import {
   loadWorkspace,
   resetWorkspace,
