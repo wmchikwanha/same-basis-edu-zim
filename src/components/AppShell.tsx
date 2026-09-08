@@ -46,9 +46,13 @@ const mobileNavItems = [
 
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const { isSchoolAdmin } = useStaffRole();
+  const items = isSchoolAdmin
+    ? [{ to: "/admin", label: "School Admin", icon: ShieldCheck } as const, ...navItems]
+    : navItems;
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {navItems.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
