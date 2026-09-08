@@ -34,7 +34,8 @@ import {
 } from "./workspace.functions";
 import type { TeacherProfile } from "./workspace-types";
 
-export { TERM_START, newId, weekNumberFor };
+export { newId, termAndWeekFor, termLabel, weeksInTerm, DEFAULT_TERM_CONFIG };
+export type { TermConfig };
 
 export const PENDING_AI_CONSENT_KEY = "samebasis.pendingAiConsent";
 
