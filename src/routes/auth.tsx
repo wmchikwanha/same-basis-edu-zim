@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { brand, footerText } from "@/lib/brand";
 import { PENDING_AI_CONSENT_KEY } from "@/lib/app-state";
+import { claimRole, getMyRole, type StaffRole } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
