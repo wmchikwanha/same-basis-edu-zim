@@ -26,7 +26,7 @@ import { GuidedTour } from "@/components/GuidedTour";
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/classes", label: "My Classes", icon: Users },
-  { to: "/students", label: "Student Profiles", icon: UserRound },
+  { to: "/students", label: "Learner Profiles", icon: UserRound },
   { to: "/planner", label: "Lesson Planner", icon: Sparkles },
   { to: "/crisis", label: "Crisis Guidance", icon: HeartPulse },
   { to: "/family", label: "Family Messages", icon: MessageCircle },
@@ -86,7 +86,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
       <NavList onNavigate={onNavigate} />
       <div className="mt-auto rounded-xl bg-sidebar-accent/70 p-3 text-[11px] leading-relaxed text-sidebar-foreground/80">
-        Demo mode. All students are synthetic. Adjustments are AI-generated and must be
+        Trial mode. All learners are synthetic. Adjustments are AI-generated and must be
         reviewed by a qualified teacher before use.
       </div>
     </div>
