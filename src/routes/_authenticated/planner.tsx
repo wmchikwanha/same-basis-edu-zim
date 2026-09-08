@@ -22,29 +22,34 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { StudentAvatar } from "@/components/StudentAvatar";
-import { AiBadge, CaldBadge, NccdLevelBadge, PillarBadge } from "@/components/Badges";
-import { useAppState, newId, weekNumberFor } from "@/lib/app-state";
+import { AiBadge, LanguageBadge, SupportLevelBadge, PillarBadge } from "@/components/Badges";
+import { useAppState, useTerm, newId } from "@/lib/app-state";
 import { generateAdjustment } from "@/lib/adjustments.functions";
 import { recordActivity } from "@/lib/activity";
-import { isCald, type AdjustmentRecord, type Student } from "@/lib/demo-data";
+import {
+  isMultilingual,
+  SUPPORT_CATEGORY_LABEL,
+  type AdjustmentRecord,
+  type Student,
+} from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/planner")({
   head: () => ({
     meta: [
-      { title: "Lesson Planner — Generate Reasonable Adjustments | SameBasis" },
+      { title: "Lesson Planner — Reasonable Adjustments | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Choose a class and curriculum topic and get specific, evidence-based reasonable adjustments for each student, reviewed side-by-side before anything is saved.",
+          "Choose a class and a ZIMSEC-aligned topic and get a specific reasonable adjustment for each learner, reviewed side by side before anything is saved.",
       },
       {
         property: "og:title",
-        content: "Lesson Planner — Generate Reasonable Adjustments | SameBasis",
+        content: "Lesson Planner — Reasonable Adjustments | SameBasis Zimbabwe",
       },
       {
         property: "og:description",
         content:
-          "Generate, review, edit or regenerate each student's adjustment side-by-side with the original AI output before it becomes NCCD evidence.",
+          "Generate, review, edit or regenerate each learner's adjustment beside the original AI output before it becomes LSEF evidence.",
       },
     ],
   }),
