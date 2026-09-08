@@ -1,11 +1,15 @@
+import type { TermConfig } from "./term";
+
 export interface TeacherProfile {
   id: string;
   fullName: string;
   schoolName: string;
-  state: string;
+  schoolType: string;
+  province: string;
   role: string;
-  yearLevel: number;
+  phase: string;
   assessmentContext: string;
+  termConfig: TermConfig;
   aiConsent: boolean;
   aiConsentAt: string | null;
 }

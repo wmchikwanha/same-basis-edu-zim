@@ -1,22 +1,22 @@
 import { cn } from "@/lib/utils";
-import type { NccdLevel, NccdPillar } from "@/lib/demo-data";
-import { Circle, Layers, Mountain, Waves, Sparkles, Globe2, ShieldAlert } from "lucide-react";
+import { SUPPORT_LEVEL_LABEL, type LsefPillar, type SupportLevel } from "@/lib/demo-data";
+import { Circle, Layers, Mountain, Waves, Sparkles, Languages, ShieldAlert } from "lucide-react";
 
-const levelStyles: Record<NccdLevel, { className: string; icon: typeof Circle }> = {
-  QDTP: { className: "bg-neutral-badge-soft text-muted-foreground", icon: Circle },
-  Supplementary: { className: "bg-info-soft text-info", icon: Layers },
-  Substantial: { className: "bg-ai-soft text-ai-foreground", icon: Waves },
-  Extensive: { className: "bg-warning-soft text-warning", icon: Mountain },
+const levelStyles: Record<SupportLevel, { className: string; icon: typeof Circle }> = {
+  "Level 1": { className: "bg-neutral-badge-soft text-muted-foreground", icon: Circle },
+  "Level 2": { className: "bg-info-soft text-info", icon: Layers },
+  "Level 3": { className: "bg-ai-soft text-ai-foreground", icon: Waves },
+  "Level 4": { className: "bg-warning-soft text-warning", icon: Mountain },
 };
 
-export function NccdLevelBadge({
+export function SupportLevelBadge({
   level,
   className,
 }: {
-  level: NccdLevel;
+  level: SupportLevel;
   className?: string;
 }) {
-  const style = levelStyles[level];
+  const style = levelStyles[level] ?? levelStyles["Level 1"];
   const Icon = style.icon;
   return (
     <span
@@ -25,6 +25,7 @@ export function NccdLevelBadge({
         style.className,
         className,
       )}
+      title={SUPPORT_LEVEL_LABEL[level]}
     >
       <Icon size={12} aria-hidden="true" />
       {level}
@@ -32,14 +33,14 @@ export function NccdLevelBadge({
   );
 }
 
-export function CaldBadge({ label }: { label?: string }) {
+export function LanguageBadge({ language }: { language: string }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full bg-accent/25 px-2.5 py-1 text-xs font-medium text-foreground"
-      title={label}
+      title={`Home language: ${language}`}
     >
-      <Globe2 size={12} aria-hidden="true" />
-      CALD
+      <Languages size={12} aria-hidden="true" />
+      {language}
     </span>
   );
 }
@@ -62,10 +63,10 @@ export function AiBadge({ label = "AI-generated" }: { label?: string }) {
   );
 }
 
-export function PillarBadge({ pillar }: { pillar: NccdPillar }) {
+export function PillarBadge({ pillar }: { pillar: LsefPillar }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary">
-      NCCD · {pillar}
+      LSEF · {pillar}
     </span>
   );
 }
