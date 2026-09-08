@@ -322,7 +322,13 @@ function AuthPage() {
         </p>
       </main>
 
-      <footer className="px-4 py-6 text-center text-xs text-muted-foreground">{footerText}</footer>
+      <footer className="px-4 py-6 text-center text-xs text-muted-foreground">
+        <Link to="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+          Privacy policy
+        </Link>
+        <span className="mx-2">·</span>
+        {footerText}
+      </footer>
     </div>
   );
 }
