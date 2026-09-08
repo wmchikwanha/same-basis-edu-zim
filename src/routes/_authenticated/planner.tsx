@@ -126,24 +126,33 @@ function Planner() {
     const started = performance.now();
     const res = await runGenerate({
       data: {
-        studentName: student.preferredName,
-        yearLevel: profile?.yearLevel ?? klass.yearLevel,
-        nccdCategory: p.nccdCategory,
-        nccdLevel: p.nccdLevel,
-        functionalDescription: p.primaryDiagnosis
-          ? `${p.primaryDiagnosis}. ${p.functionalDescription}`
+        learnerName: student.preferredName,
+        gradeOrForm: klass.gradeOrForm,
+        supportCategory: p.supportCategory,
+        supportLevel: p.supportLevel,
+        functionalDescription: p.primaryNeed
+          ? `${p.primaryNeed}. ${p.functionalDescription}`
           : p.functionalDescription,
         culturalBackground: p.culturalBackground,
-        languagesSpoken: p.languagesSpoken,
-        ealdLevel: p.ealdLevel,
+        homeLanguage: p.homeLanguage,
+        languageOfLearningProficiency: p.languageOfLearningProficiency,
         traumaFlags: p.traumaFlags,
         knownTriggers: p.knownTriggers,
         calmingStrategies: p.calmingStrategies,
         strengths: p.strengths,
-        iepGoals: p.iepGoals,
-        subject: klass.subject,
+        supportGoals: p.supportGoals,
+        assistiveAids: p.assistiveAids,
+        learningArea: klass.learningArea,
         topic: topic.topic,
         topicDescription: topic.description,
+        mediumOfInstruction: klass.mediumOfInstruction,
+        teachingContext: [
+          `${profile?.schoolType ?? "Government"} school`,
+          profile?.province ? `${profile.province} province` : null,
+          `Term ${term.term}, week ${term.week}`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         activityDescription: assessmentContext
           ? `${activity}${activity ? ". " : ""}Assessment context: ${assessmentContext}`
           : activity,
