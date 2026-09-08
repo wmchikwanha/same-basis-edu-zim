@@ -134,6 +134,10 @@ function Landing() {
 
       <footer className="border-t border-border/70 px-4 py-6 sm:px-6">
         <p className="mx-auto max-w-[1120px] text-center text-xs text-muted-foreground">
+          <Link to="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+            Privacy policy
+          </Link>
+          <span className="mx-2">·</span>
           {footerText}
         </p>
       </footer>
