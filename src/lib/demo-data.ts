@@ -1,22 +1,148 @@
-export type NccdCategory = "Cognitive" | "Social-Emotional" | "Physical" | "Sensory";
-export type NccdLevel = "QDTP" | "Supplementary" | "Substantial" | "Extensive";
-export type NccdPillar = "Consultation" | "Adjustment" | "Monitoring" | "Review";
+/* ------------------------------------------------------------------ types */
+
+export type SupportCategory = "Cognitive" | "Social-Emotional" | "Physical" | "Sensory";
+export type SupportLevel = "Level 1" | "Level 2" | "Level 3" | "Level 4";
+export type LsefPillar = "Consultation" | "Adjustment" | "Monitoring" | "Review";
+export type SchoolPhase = "ECD" | "Junior" | "Secondary";
 export type AdjustmentStatus = "suggested" | "modified" | "implemented" | "declined" | "saved";
 
+export const SUPPORT_LEVELS: SupportLevel[] = ["Level 1", "Level 2", "Level 3", "Level 4"];
+
+export const SUPPORT_LEVEL_LABEL: Record<SupportLevel, string> = {
+  "Level 1": "Differentiated teaching (monitored)",
+  "Level 2": "Supplementary adjustment",
+  "Level 3": "Substantial adjustment",
+  "Level 4": "Extensive individualised support",
+};
+
+export const SUPPORT_CATEGORIES: SupportCategory[] = [
+  "Cognitive",
+  "Social-Emotional",
+  "Physical",
+  "Sensory",
+];
+
+export const SUPPORT_CATEGORY_LABEL: Record<SupportCategory, string> = {
+  Cognitive: "Learning and cognition",
+  "Social-Emotional": "Social-emotional and behaviour",
+  Physical: "Physical and mobility",
+  Sensory: "Sensory (vision and hearing)",
+};
+
+export const LSEF_PILLARS: LsefPillar[] = [
+  "Consultation",
+  "Adjustment",
+  "Monitoring",
+  "Review",
+];
+
+export const LSEF_PILLAR_MEANING: Record<LsefPillar, string> = {
+  Consultation:
+    "Conversation with the guardian, caregiver or learner; a case conference with the SENCO or resource-unit teacher; a referral discussion with a clinic or specialist.",
+  Adjustment:
+    "The reasonable adjustment actually made in the lesson — the teaching action, not the intention.",
+  Monitoring:
+    "Observation of whether the adjustment worked, including notes written after a difficult episode.",
+  Review:
+    "Reviewing and revising the learner's support plan, support-level changes and end-of-term reviews.",
+};
+
+/** The sixteen languages recognised in section 6 of the Constitution of Zimbabwe. */
+export const ZIM_LANGUAGES = [
+  "English",
+  "chiShona",
+  "isiNdebele",
+  "Chewa",
+  "Chibarwe",
+  "Kalanga",
+  "Koisan",
+  "Nambya",
+  "Ndau",
+  "Shangani",
+  "Sotho",
+  "Tonga",
+  "Tswana",
+  "Venda",
+  "Xhosa",
+  "Zimbabwean Sign Language",
+] as const;
+
+export const ZIM_PROVINCES = [
+  "Bulawayo",
+  "Harare",
+  "Manicaland",
+  "Mashonaland Central",
+  "Mashonaland East",
+  "Mashonaland West",
+  "Masvingo",
+  "Matabeleland North",
+  "Matabeleland South",
+  "Midlands",
+] as const;
+
+export const SCHOOL_TYPES = ["Government", "Council", "Mission", "Private"] as const;
+
+export const SCHOOL_PHASES: SchoolPhase[] = ["ECD", "Junior", "Secondary"];
+
+export const PHASE_LABEL: Record<SchoolPhase, string> = {
+  ECD: "Early Childhood Development",
+  Junior: "Infant and junior primary",
+  Secondary: "Secondary",
+};
+
+export const LANGUAGE_PROFICIENCY = [
+  "Emerging",
+  "Developing",
+  "Confident",
+  "Fluent",
+] as const;
+
+export const CONTACT_CHANNELS = [
+  "WhatsApp",
+  "SMS",
+  "Voice call",
+  "In person",
+  "Letter",
+] as const;
+
+export const GUARDIAN_RELATIONSHIPS = [
+  "Mother",
+  "Father",
+  "Grandmother",
+  "Grandfather",
+  "Aunt",
+  "Uncle",
+  "Sibling caregiver",
+  "Foster parent",
+  "Other",
+] as const;
+
 export interface StudentProfile {
-  nccdCategory: NccdCategory;
-  nccdLevel: NccdLevel;
-  primaryDiagnosis: string | null;
+  /* support */
+  supportCategory: SupportCategory;
+  supportLevel: SupportLevel;
+  primaryNeed: string | null;
   functionalDescription: string;
+  assistiveAids: string | null;
+  supportGoals: string | null;
+  /* language and culture */
+  homeLanguage: string;
+  languageOfLearningProficiency: string;
   culturalBackground: string | null;
-  languagesSpoken: string | null;
-  ealdLevel: string | null;
+  totemClan: string | null;
+  homeProvince: string | null;
+  /* family and care */
+  guardianRelationship: string | null;
+  parentInDiaspora: boolean;
+  diasporaContactChannel: string | null;
+  preferredContactChannel: string | null;
+  familyCommunicationPref: string | null;
+  /* wellbeing — confidential */
+  vulnerabilityFlags: string | null;
   traumaFlags: string | null;
   knownTriggers: string | null;
   calmingStrategies: string | null;
-  familyCommunicationPref: string | null;
-  strengths: string | null;
-  iepGoals: string | null;
+  strengths: string;
 }
 
 export interface Student {
@@ -31,14 +157,18 @@ export interface Student {
 export interface ClassRecord {
   id: string;
   name: string;
-  yearLevel: number;
-  subject: string;
+  phase: SchoolPhase;
+  gradeOrForm: string;
+  learningArea: string;
+  mediumOfInstruction: string;
 }
 
 export interface CurriculumTopic {
   id: string;
-  subject: string;
-  yearLevel: number;
+  classId: string | null;
+  learningArea: string;
+  phase: SchoolPhase;
+  gradeOrForm: string;
   topic: string;
   strand: string;
   description: string;
@@ -55,8 +185,8 @@ export interface AdjustmentRecord {
   culturalNote: string | null;
   traumaNote: string | null;
   rationale: string;
-  nccdPillar: NccdPillar;
-  evidenceType: NccdLevel;
+  pillar: LsefPillar;
+  supportLevelAtTime: SupportLevel;
   teacherAction: string | null;
   status: AdjustmentStatus;
   createdAt: string;
@@ -68,251 +198,407 @@ export interface EvidenceLog {
   adjustmentId: string | null;
   studentId: string;
   logDate: string;
+  term: number;
   weekNumber: number;
-  pillar: NccdPillar;
+  pillar: LsefPillar;
   evidenceSummary: string;
   source: "AI-generated" | "teacher-edited" | "teacher-recorded";
   createdAt: string;
 }
 
+/* --------------------------------------------------------- demo workspace */
+/* All learners below are synthetic. No real learner information is used.    */
 
-export const demoClass: ClassRecord = {
-  id: "class-y8-science-b",
-  name: "Year 8 Science B",
-  yearLevel: 8,
-  subject: "Science",
-};
+export const demoClasses: ClassRecord[] = [
+  {
+    id: "class-ecd-b-sunshine",
+    name: "ECD B Sunshine",
+    phase: "ECD",
+    gradeOrForm: "ECD B",
+    learningArea: "Early Learning",
+    mediumOfInstruction: "chiShona with emerging English",
+  },
+  {
+    id: "class-grade-5-ruby",
+    name: "Grade 5 Ruby",
+    phase: "Junior",
+    gradeOrForm: "Grade 5",
+    learningArea: "Mathematics",
+    mediumOfInstruction: "English",
+  },
+  {
+    id: "class-form-2-blue",
+    name: "Form 2 Blue",
+    phase: "Secondary",
+    gradeOrForm: "Form 2",
+    learningArea: "Combined Science",
+    mediumOfInstruction: "English",
+  },
+];
 
-export const demoClasses: ClassRecord[] = [demoClass];
+export const demoClass = demoClasses[2];
 
 export const demoStudents: Student[] = [
   {
-    id: "stu-aisha",
-    classId: demoClass.id,
-    firstName: "Aisha",
-    lastName: "Al-Hassan",
-    preferredName: "Aisha",
+    id: "stu-tendai",
+    classId: "class-ecd-b-sunshine",
+    firstName: "Tendai",
+    lastName: "Moyo",
+    preferredName: "Tendai",
     profile: {
-      nccdCategory: "Social-Emotional",
-      nccdLevel: "Substantial",
-      primaryDiagnosis: "Anxiety disorder, PTSD",
+      supportCategory: "Cognitive",
+      supportLevel: "Level 2",
+      primaryNeed: "Delayed early language and attention in group activities",
       functionalDescription:
-        "Becomes overwhelmed quickly in loud or crowded settings and will withdraw rather than ask for help. Needs a predictable entry point into group tasks and a visible exit to a calm space.",
-      culturalBackground: "Iraqi refugee, 18 months in Australia",
-      languagesSpoken: "Arabic (home), English (emerging)",
-      ealdLevel: "A2",
-      traumaFlags: "Refugee camp exposure; sudden loud noises trigger hypervigilance",
-      knownTriggers: "Loud sudden noises, crowded group work, fire drills",
-      calmingStrategies:
-        "Quiet corner near the window, drawing breaks, Arabic music through headphones",
-      familyCommunicationPref: "Arabic via phone, not email. Avoid Friday afternoons.",
-      strengths: "Excellent visual memory, strong in art, kind to younger students",
-      iepGoals: "Participate in 2 of 3 group activities per week with scaffolded entry",
-    },
-  },
-  {
-    id: "stu-james",
-    classId: demoClass.id,
-    firstName: "James",
-    lastName: "O'Brien",
-    preferredName: "James",
-    profile: {
-      nccdCategory: "Cognitive",
-      nccdLevel: "Supplementary",
-      primaryDiagnosis: "ADHD (inattentive type)",
-      functionalDescription:
-        "Loses the thread of multi-step verbal instructions and drifts during unstructured time. Re-engages fast when the task is physical and the steps are written down.",
-      culturalBackground: "Australian-born",
-      languagesSpoken: "English",
-      ealdLevel: "NA",
+        "Follows one instruction at a time but loses the thread when two or three are given together. Settles quickly when an activity is sung or has a clear repeated pattern.",
+      assistiveAids: "Picture cards for daily routine",
+      supportGoals: "Follow a two-step instruction with a picture prompt by the end of term",
+      homeLanguage: "chiShona",
+      languageOfLearningProficiency: "Emerging",
+      culturalBackground: "Shona family, Harare high-density suburb",
+      totemClan: null,
+      homeProvince: "Harare",
+      guardianRelationship: "Mother",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "WhatsApp",
+      familyCommunicationPref: "Amai Moyo reads WhatsApp in chiShona and replies with voice notes",
+      vulnerabilityFlags: null,
       traumaFlags: null,
-      knownTriggers: "Long verbal instructions, unstructured time",
-      calmingStrategies: "Movement breaks, fidget tools, written instructions",
-      familyCommunicationPref: "Email, either parent",
-      strengths: "Exceptional at hands-on building tasks, peer mediator",
-      iepGoals: "Use visual timers for task transitions",
+      knownTriggers: "Being rushed between activities",
+      calmingStrategies: "A familiar song, a helper job, sitting near the teacher",
+      strengths: "An enthusiastic singer who leads the class rhymes and remembers every verse",
     },
   },
   {
-    id: "stu-thi",
-    classId: demoClass.id,
-    firstName: "Thi",
-    lastName: "Nguyen",
-    preferredName: "Thi",
+    id: "stu-rutendo",
+    classId: "class-ecd-b-sunshine",
+    firstName: "Rutendo",
+    lastName: "Chirisa",
+    preferredName: "Rutendo",
     profile: {
-      nccdCategory: "Cognitive",
-      nccdLevel: "Supplementary",
-      primaryDiagnosis: "Specific Learning Disorder (reading)",
+      supportCategory: "Sensory",
+      supportLevel: "Level 3",
+      primaryNeed: "Reduced vision in the left eye; spectacles prescribed",
       functionalDescription:
-        "Decoding unfamiliar text is slow and effortful, which masks strong reasoning. Comprehension is age-appropriate when text is previewed or delivered orally.",
-      culturalBackground: "Vietnamese, 3 years in Australia",
-      languagesSpoken: "Vietnamese (home), English",
-      ealdLevel: "B1",
+        "Cannot see small print or anything held further than about two metres away. Works confidently with large, high-contrast materials placed directly in front of her.",
+      assistiveAids: "Spectacles, enlarged picture cards, thick markers",
+      supportGoals: "Wear spectacles for all table activities; use enlarged materials daily",
+      homeLanguage: "chiShona",
+      languageOfLearningProficiency: "Developing",
+      culturalBackground: "Shona family, Mashonaland East",
+      totemClan: null,
+      homeProvince: "Mashonaland East",
+      guardianRelationship: "Grandmother",
+      parentInDiaspora: true,
+      diasporaContactChannel: "WhatsApp",
+      preferredContactChannel: "Voice call",
+      familyCommunicationPref:
+        "Gogo Chirisa prefers a voice call; Rutendo's mother works in South Africa and follows up on WhatsApp",
+      vulnerabilityFlags: null,
       traumaFlags: null,
-      knownTriggers: "Reading aloud in front of the class, timed tests",
-      calmingStrategies: "Preview texts before class, partner reading",
-      familyCommunicationPref: "Written notes home, translated where possible",
-      strengths: "Strong oral storyteller, mathematics reasoning",
-      iepGoals: "Provide texts 24 hours ahead, allow oral responses",
+      knownTriggers: "Being asked to read from the board",
+      calmingStrategies: "Move her materials close, allow extra time, pair with a buddy",
+      strengths: "Careful and patient with tactile tasks; the best beadwork in the class",
     },
   },
   {
-    id: "stu-sarah",
-    classId: demoClass.id,
-    firstName: "Sarah",
-    lastName: "Williams",
-    preferredName: "Sarah",
+    id: "stu-nokuthula",
+    classId: "class-grade-5-ruby",
+    firstName: "Nokuthula",
+    lastName: "Ncube",
+    preferredName: "Nokuthula",
     profile: {
-      nccdCategory: "Physical",
-      nccdLevel: "QDTP",
-      primaryDiagnosis: null,
+      supportCategory: "Sensory",
+      supportLevel: "Level 3",
+      primaryNeed: "Moderate hearing loss; uses hearing aids",
       functionalDescription:
-        "Fine motor difficulties make sustained handwriting painful and slow. Written output does not reflect her thinking unless she can type or dictate.",
-      culturalBackground: "Australian-born",
-      languagesSpoken: "English",
-      ealdLevel: "NA",
+        "Misses instructions given while the teacher is writing on the board or when the class is noisy. Understands well with a clear view of the speaker's face and written key words.",
+      assistiveAids: "Hearing aids, written key-word list on the board",
+      supportGoals: "Repeat back the lesson instruction accurately in four of five lessons",
+      homeLanguage: "isiNdebele",
+      languageOfLearningProficiency: "Confident",
+      culturalBackground: "Ndebele family, Bulawayo",
+      totemClan: null,
+      homeProvince: "Bulawayo",
+      guardianRelationship: "Mother",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "WhatsApp",
+      familyCommunicationPref: "Mrs Ncube prefers WhatsApp messages in isiNdebele or English",
+      vulnerabilityFlags: null,
       traumaFlags: null,
-      knownTriggers: "Handwriting-intensive tasks",
-      calmingStrategies: "Keyboard access, speech-to-text, scribe support",
-      familyCommunicationPref: "Email",
-      strengths: "Verbal reasoning, leadership in discussions",
-      iepGoals: "Use digital tools for all written output",
+      knownTriggers: "Group work in a noisy room; being spoken to from behind",
+      calmingStrategies: "Front seating, face-to-face instructions, written back-up",
+      strengths: "Quick and accurate with mental mathematics; a natural class monitor",
     },
   },
   {
-    id: "stu-bakari",
-    classId: demoClass.id,
-    firstName: "Bakari",
-    lastName: "Mbei",
-    preferredName: "Bakari",
+    id: "stu-takudzwa",
+    classId: "class-grade-5-ruby",
+    firstName: "Takudzwa",
+    lastName: "Mapfumo",
+    preferredName: "Taku",
     profile: {
-      nccdCategory: "Social-Emotional",
-      nccdLevel: "Substantial",
-      primaryDiagnosis: null,
+      supportCategory: "Cognitive",
+      supportLevel: "Level 2",
+      primaryNeed: "Difficulty holding multi-step instructions and sustaining attention",
       functionalDescription:
-        "No formal diagnosis. Trauma impacts and grief affect his tolerance for unpredictability and direct confrontation. Responds well to advance notice and genuine choice.",
-      culturalBackground: "South Sudanese refugee, 4 years in Australia",
-      languagesSpoken: "Dinka (home), Arabic (some), English",
-      ealdLevel: "B1",
-      traumaFlags: "Grief — lost siblings; displacement history",
-      knownTriggers:
-        "Discussions about family, unexpected schedule changes, authority confrontation",
-      calmingStrategies: "Predictable routines, choice in seating, male mentor check-ins",
-      familyCommunicationPref: "In person with community liaison present",
-      strengths: "Soccer, peer support for other CALD students, oral history",
-      iepGoals:
-        "Advance notice of schedule changes; option to opt out of family-themed assignments",
-    },
-  },
-  {
-    id: "stu-emma",
-    classId: demoClass.id,
-    firstName: "Emma",
-    lastName: "Chen",
-    preferredName: "Emma",
-    profile: {
-      nccdCategory: "Sensory",
-      nccdLevel: "Supplementary",
-      primaryDiagnosis: "Autism Spectrum Disorder (Level 1)",
-      functionalDescription:
-        "Sensory load builds across a lesson rather than spiking. Needs a scheduled break before overload, and advance warning of any change to the physical setup.",
-      culturalBackground: "Australian-born, Chinese heritage",
-      languagesSpoken: "English only",
-      ealdLevel: "NA",
+        "Starts strongly and then drifts during long written tasks. Re-engages quickly when the work is broken into short numbered steps or made practical.",
+      assistiveAids: "Numbered step card on the desk",
+      supportGoals: "Complete a four-step written task using the step card without reminders",
+      homeLanguage: "chiShona",
+      languageOfLearningProficiency: "Confident",
+      culturalBackground: "Shona family, Chitungwiza",
+      totemClan: null,
+      homeProvince: "Harare",
+      guardianRelationship: "Father",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "SMS",
+      familyCommunicationPref: "Baba Mapfumo has a basic phone and prefers short SMS messages",
+      vulnerabilityFlags: null,
       traumaFlags: null,
-      knownTriggers: "Fluorescent lighting, overlapping noises, unexpected touch",
-      calmingStrategies:
-        "Dimmed lighting option, noise-reducing headphones, advance warning of physical activities",
-      familyCommunicationPref: "Email, prefers written summaries",
-      strengths: "Pattern recognition, coding, detailed factual recall",
-      iepGoals:
-        "Sensory break every 45 minutes; advance notice of physical education changes",
+      knownTriggers: "Long spoken instructions, unstructured time",
+      calmingStrategies: "A movement job, short written steps, a check-in halfway",
+      strengths: "Excellent at practical measuring tasks and explaining his method aloud",
+    },
+  },
+  {
+    id: "stu-sibusiso",
+    classId: "class-grade-5-ruby",
+    firstName: "Sibusiso",
+    lastName: "Ndlovu",
+    preferredName: "Sibu",
+    profile: {
+      supportCategory: "Social-Emotional",
+      supportLevel: "Level 2",
+      primaryNeed: "Anxiety about being wrong in front of the class",
+      functionalDescription:
+        "Knows the work but will not volunteer an answer and goes quiet if corrected publicly. Contributes freely in a pair or when he can write the answer first.",
+      assistiveAids: null,
+      supportGoals: "Offer one answer to the whole class each week with advance warning",
+      homeLanguage: "isiNdebele",
+      languageOfLearningProficiency: "Confident",
+      culturalBackground: "Ndebele family, Matabeleland South",
+      totemClan: null,
+      homeProvince: "Matabeleland South",
+      guardianRelationship: "Aunt",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "WhatsApp",
+      familyCommunicationPref: "His aunt prefers WhatsApp in the evening after work",
+      vulnerabilityFlags: null,
+      traumaFlags: null,
+      knownTriggers: "Being called on without warning; public correction",
+      calmingStrategies: "Advance warning of a question, pair work, quiet praise",
+      strengths: "Thoughtful written reasoning and generous help to classmates in pairs",
+    },
+  },
+  {
+    id: "stu-anesu",
+    classId: "class-form-2-blue",
+    firstName: "Anesu",
+    lastName: "Kanyemba",
+    preferredName: "Anesu",
+    profile: {
+      supportCategory: "Physical",
+      supportLevel: "Level 4",
+      primaryNeed: "Wheelchair user; limited hand strength for long writing",
+      functionalDescription:
+        "Needs a clear path to a bench at a workable height and cannot stand for practical work. Sustained handwriting becomes painful, so long written answers do not show her real understanding.",
+      assistiveAids: "Wheelchair, adjustable-height bench space, pencil grip, scribe for long tasks",
+      supportGoals:
+        "Take part in every practical from a seated station; use a scribe or short-answer format for long writing",
+      homeLanguage: "chiShona",
+      languageOfLearningProficiency: "Fluent",
+      culturalBackground: "Shona family, Harare",
+      totemClan: "Shumba",
+      homeProvince: "Harare",
+      guardianRelationship: "Mother",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "WhatsApp",
+      familyCommunicationPref: "Mai Kanyemba prefers WhatsApp and can visit the school on request",
+      vulnerabilityFlags: null,
+      traumaFlags: null,
+      knownTriggers: "Being left out of a practical because of the bench layout",
+      calmingStrategies: "Plan her station before the lesson; give her a defined role",
+      strengths: "Draws precise, correctly labelled science diagrams the class learns from",
+    },
+  },
+  {
+    id: "stu-maano",
+    classId: "class-form-2-blue",
+    firstName: "Maano",
+    lastName: "Mweemba",
+    preferredName: "Maano",
+    profile: {
+      supportCategory: "Cognitive",
+      supportLevel: "Level 3",
+      primaryNeed: "Learning through English as an additional language",
+      functionalDescription:
+        "Understands the science but the English language load hides it. Loses meaning in long written questions, and answers far more fully when he can speak first or use a diagram.",
+      assistiveAids: "Bilingual key-word list, diagram answer templates",
+      supportGoals: "Use the key-word list to write one full paragraph answer each week",
+      homeLanguage: "Tonga",
+      languageOfLearningProficiency: "Emerging",
+      culturalBackground: "Tonga family from Binga district, Matabeleland North",
+      totemClan: null,
+      homeProvince: "Matabeleland North",
+      guardianRelationship: "Uncle",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "Voice call",
+      familyCommunicationPref:
+        "His uncle prefers a voice call; a Tonga-speaking colleague can help with wording",
+      vulnerabilityFlags: null,
+      traumaFlags: null,
+      knownTriggers: "Long English reading passages under time pressure",
+      calmingStrategies: "Let him explain aloud first; give the key words before the lesson",
+      strengths: "A strong oral storyteller who explains processes vividly in his own words",
+    },
+  },
+  {
+    id: "stu-kudakwashe",
+    classId: "class-form-2-blue",
+    firstName: "Kudakwashe",
+    lastName: "Bere",
+    preferredName: "Kuda",
+    profile: {
+      supportCategory: "Social-Emotional",
+      supportLevel: "Level 3",
+      primaryNeed: "Grief and disrupted concentration following a family bereavement",
+      functionalDescription:
+        "Concentration comes and goes, and unexpected changes to the lesson can tip her into withdrawal. Advance notice and a genuine choice keep her in the room and working.",
+      assistiveAids: null,
+      supportGoals: "Stay in the lesson with a quiet signal instead of leaving the room",
+      homeLanguage: "chiShona",
+      languageOfLearningProficiency: "Fluent",
+      culturalBackground: "Shona family, Masvingo",
+      totemClan: "Soko",
+      homeProvince: "Masvingo",
+      guardianRelationship: "Grandmother",
+      parentInDiaspora: false,
+      diasporaContactChannel: null,
+      preferredContactChannel: "Voice call",
+      familyCommunicationPref: "Gogo Bere has no smartphone and prefers a voice call in chiShona",
+      vulnerabilityFlags:
+        "Recent bereavement in the family; living with her grandmother — strictly confidential",
+      traumaFlags: "Grief; sensitive to family-themed tasks and sudden change",
+      knownTriggers: "Family-themed writing tasks, unexpected timetable changes, raised voices",
+      calmingStrategies: "Advance notice, a quiet signal to step out, a task with a clear end",
+      strengths: "Careful, methodical practical work and quiet leadership in small groups",
+    },
+  },
+  {
+    id: "stu-thandiwe",
+    classId: "class-form-2-blue",
+    firstName: "Thandiwe",
+    lastName: "Dube",
+    preferredName: "Thandi",
+    profile: {
+      supportCategory: "Cognitive",
+      supportLevel: "Level 2",
+      primaryNeed: "Specific reading difficulty; slow, effortful decoding",
+      functionalDescription:
+        "Decoding unfamiliar text is slow and tiring, which hides strong reasoning. Comprehension is on par with the class when a text is previewed or read aloud.",
+      assistiveAids: "Texts sent ahead, larger line spacing, oral answer option",
+      supportGoals: "Preview each new text a day ahead; answer orally for long-response questions",
+      homeLanguage: "isiNdebele",
+      languageOfLearningProficiency: "Confident",
+      culturalBackground: "Ndebele family, Bulawayo",
+      totemClan: null,
+      homeProvince: "Bulawayo",
+      guardianRelationship: "Mother",
+      parentInDiaspora: true,
+      diasporaContactChannel: "WhatsApp",
+      preferredContactChannel: "WhatsApp",
+      familyCommunicationPref:
+        "Her mother works in the United Kingdom and checks WhatsApp in the evening; an aunt is the day-to-day contact",
+      vulnerabilityFlags: null,
+      traumaFlags: null,
+      knownTriggers: "Reading aloud unprepared; timed reading tests",
+      calmingStrategies: "Advance copies of the text, partner reading, oral response option",
+      strengths: "An outstanding oral contributor who reasons scientifically out loud",
     },
   },
 ];
 
-export const demoTopics: CurriculumTopic[] = [
-  {
-    id: "topic-chemical-reactions",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Chemical Reactions",
-    strand: "Science Understanding",
-    description:
-      "Chemical change rearranges atoms to form new substances; students observe and describe evidence of reactions.",
-  },
-  {
-    id: "topic-cells-systems",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Cells and Systems",
-    strand: "Science Understanding",
-    description:
-      "Cells as the basic unit of life, and how body systems coordinate to keep organisms functioning.",
-  },
-  {
-    id: "topic-forces-motion",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Forces and Motion",
-    strand: "Science Understanding",
-    description:
-      "Balanced and unbalanced forces, and how they change the motion of everyday objects.",
-  },
-  {
-    id: "topic-earth-space",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Earth and Space",
-    strand: "Science Understanding",
-    description:
-      "Rock cycle, Earth's structure and the processes that shape the surface over time.",
-  },
-  {
-    id: "topic-ecosystems",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Ecosystems and Biodiversity",
-    strand: "Science Understanding",
-    description:
-      "Energy flow and interdependence in ecosystems, and what happens when a system is disturbed.",
-  },
-  {
-    id: "topic-states-matter",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "States of Matter",
-    strand: "Science Understanding",
-    description:
-      "Particle model explanations for solids, liquids, gases and changes of state.",
-  },
-  {
-    id: "topic-energy-transfers",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Energy Transfers",
-    strand: "Science Understanding",
-    description:
-      "How energy is transferred and transformed between objects and stores in everyday systems.",
-  },
-  {
-    id: "topic-scientific-inquiry",
-    subject: "Science",
-    yearLevel: 8,
-    topic: "Scientific Inquiry Methods",
-    strand: "Science Inquiry Skills",
-    description:
-      "Planning fair tests, controlling variables, recording data and drawing evidence-based conclusions.",
-  },
-];
+const ecdTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = [
+  ["Colours around us", "Visual Arts and Perception", "Naming and sorting colours using everyday objects from home and the school yard."],
+  ["Shapes we can see", "Mathematics and Science", "Recognising circles, squares and triangles in classroom objects, huts, pots and signs."],
+  ["Counting to twenty", "Mathematics and Science", "Counting stones, bottle tops and claps to twenty with one-to-one matching."],
+  ["Rhymes and songs", "Language, Literacy and Communication", "Learning chiShona and English rhymes with actions to build listening and rhythm."],
+  ["My family and home", "Social Studies", "Talking about the people we live with and the jobs we do at home, respectfully and without prying."],
+  ["Animals we know", "Mathematics and Science", "Naming farm and wild animals, their sounds and where they live."],
+  ["Keeping clean and healthy", "Physical Education, Sport and Mass Displays", "Handwashing, tooth brushing and safe drinking water routines."],
+  ["Big and small, long and short", "Mathematics and Science", "Comparing size and length using sticks, containers and hands."],
+].map(([topic, strand, description]) => ({
+  learningArea: "Early Learning",
+  phase: "ECD" as SchoolPhase,
+  gradeOrForm: "ECD B",
+  topic,
+  strand,
+  description,
+}));
+
+const gradeFiveTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = [
+  ["Whole numbers to 100 000", "Number", "Reading, writing, ordering and rounding whole numbers in real contexts."],
+  ["Addition and subtraction", "Number Operations", "Written and mental strategies for adding and subtracting large numbers."],
+  ["Common fractions", "Number", "Naming, comparing and adding simple fractions using shared objects."],
+  ["Measures: length and mass", "Measures", "Measuring in metres, centimetres, kilograms and grams with classroom equipment."],
+  ["Money and budgeting", "Measures", "Working with Zimbabwean currency: making change, comparing prices and simple budgets."],
+  ["Geometry: shapes and angles", "Geometry", "Identifying and drawing 2D shapes, right angles and lines of symmetry."],
+  ["Data handling", "Statistics", "Collecting class data and showing it in tally charts, tables and bar graphs."],
+  ["Time and the calendar", "Measures", "Telling time, reading timetables and calculating durations across the school day."],
+].map(([topic, strand, description]) => ({
+  learningArea: "Mathematics",
+  phase: "Junior" as SchoolPhase,
+  gradeOrForm: "Grade 5",
+  topic,
+  strand,
+  description,
+}));
+
+const formTwoTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = [
+  ["Cells and living things", "Living Things and Their Environment", "Cell structure and how the parts of a living organism work together."],
+  ["Nutrition and health", "Living Things and Their Environment", "Balanced diets from locally available foods, deficiency diseases and healthy habits."],
+  ["Matter and mixtures", "Matter and Materials", "Particle model, separating mixtures, solutions and everyday purification."],
+  ["Acids, bases and indicators", "Matter and Materials", "Testing common household substances with locally made indicators."],
+  ["Energy and its forms", "Energy and Its Uses", "Energy stores and transfers, including solar and firewood use in Zimbabwean homes."],
+  ["Forces and motion", "Energy and Its Uses", "Balanced and unbalanced forces, friction and everyday movement."],
+  ["Agriculture and soils", "Living Things and Their Environment", "Soil types, fertility and their effect on local crop production."],
+  ["Environment and conservation", "Living Things and Their Environment", "Water, deforestation and conservation practices in the local community."],
+].map(([topic, strand, description]) => ({
+  learningArea: "Combined Science",
+  phase: "Secondary" as SchoolPhase,
+  gradeOrForm: "Form 2",
+  topic,
+  strand,
+  description,
+}));
+
+export const demoTopicsByClass: Record<string, Array<Omit<CurriculumTopic, "id" | "classId">>> = {
+  "class-ecd-b-sunshine": ecdTopics,
+  "class-grade-5-ruby": gradeFiveTopics,
+  "class-form-2-blue": formTwoTopics,
+};
+
+export const demoTopics: CurriculumTopic[] = Object.entries(demoTopicsByClass).flatMap(
+  ([classId, topics]) =>
+    topics.map((t, i) => ({ ...t, id: `${classId}-topic-${i}`, classId })),
+);
+
+/* ---------------------------------------------------------------- helpers */
 
 export function studentInitials(student: Student): string {
   return `${student.firstName[0]}${student.lastName[0]}`.toUpperCase();
 }
 
-export function isCald(student: Student): boolean {
-  const bg = student.profile.culturalBackground;
-  return !!bg && bg !== "Australian-born";
+/** True when the learner's home language is not the medium of instruction. */
+export function isMultilingual(student: Student): boolean {
+  return !!student.profile.homeLanguage && student.profile.homeLanguage !== "English";
 }
 
 export function hasTrauma(student: Student): boolean {
