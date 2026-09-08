@@ -228,6 +228,13 @@ export function AppShell({
 
         <footer className="border-t border-border/70 px-4 py-4 sm:px-6">
           <p className="mx-auto max-w-[1280px] text-center text-xs text-muted-foreground lg:text-left">
+            <Link
+              to="/privacy"
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Privacy policy
+            </Link>
+            <span className="mx-2">·</span>
             {footerText}
           </p>
         </footer>
