@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MessageCircle,
   Loader2,
@@ -66,6 +66,9 @@ function FamilyPage() {
   const term = useTerm();
 
   const [studentId, setStudentId] = useState(search.student ?? students[0]?.id ?? "");
+  useEffect(() => {
+    if (!students.some((s) => s.id === studentId) && students[0]) setStudentId(students[0].id);
+  }, [students, studentId]);
   const [purpose, setPurpose] = useState(PURPOSES[0]);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);

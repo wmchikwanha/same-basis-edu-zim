@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LifeBuoy,
   Loader2,
@@ -106,6 +106,9 @@ function CrisisPage() {
   const term = useTerm();
 
   const [studentId, setStudentId] = useState(search.student ?? students[0]?.id ?? "");
+  useEffect(() => {
+    if (!students.some((s) => s.id === studentId) && students[0]) setStudentId(students[0].id);
+  }, [students, studentId]);
   const [setting, setSetting] = useState(SETTINGS[0]);
   const [situation, setSituation] = useState("");
   const [loading, setLoading] = useState(false);
