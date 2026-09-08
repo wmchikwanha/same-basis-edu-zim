@@ -38,6 +38,8 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
+  const [accountType, setAccountType] = useState<StaffRole>("teacher");
+
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
