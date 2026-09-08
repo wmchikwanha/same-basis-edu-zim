@@ -1,20 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
-  demoClass,
+  demoClasses,
   demoStudents,
-  demoTopics,
+  demoTopicsByClass,
   type AdjustmentRecord,
   type ClassRecord,
   type CurriculumTopic,
   type EvidenceLog,
-  type NccdLevel,
-  type NccdPillar,
+  type LsefPillar,
+  type SchoolPhase,
+  type SupportLevel,
   type AdjustmentStatus,
   type Student,
   type StudentProfile,
 } from "./demo-data";
-import { weekNumberFor } from "./term";
+import { normaliseTermConfig, termAndWeekFor, type TermConfig } from "./term";
 import type { TeacherProfile } from "./workspace-types";
 
 type DB = SupabaseClient<Database>;
@@ -36,11 +37,21 @@ function isoDaysAgo(days: number): string {
 
 /* ---------------------------------------------------------------- mapping */
 
-function mapClass(row: Database["public"]["Tables"]["classes"]["Row"]): ClassRecord {
-  return { id: row.id, name: row.name, yearLevel: row.year_level, subject: row.subject };
+type Row<T extends keyof Database["public"]["Tables"]> =
+  Database["public"]["Tables"][T]["Row"];
+
+function mapClass(row: Row<"classes">): ClassRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    phase: (row.phase as SchoolPhase) ?? "Secondary",
+    gradeOrForm: row.grade_or_form ?? "",
+    learningArea: row.learning_area,
+    mediumOfInstruction: row.medium_of_instruction ?? "English",
+  };
 }
 
-function mapStudent(row: Database["public"]["Tables"]["students"]["Row"]): Student {
+function mapStudent(row: Row<"students">): Student {
   return {
     id: row.id,
     classId: row.class_id,
@@ -51,22 +62,20 @@ function mapStudent(row: Database["public"]["Tables"]["students"]["Row"]): Stude
   };
 }
 
-function mapTopic(
-  row: Database["public"]["Tables"]["curriculum_topics"]["Row"],
-): CurriculumTopic {
+function mapTopic(row: Row<"curriculum_topics">): CurriculumTopic {
   return {
     id: row.id,
-    subject: row.subject,
-    yearLevel: row.year_level,
+    classId: row.class_id ?? null,
+    learningArea: row.learning_area,
+    phase: (row.phase as SchoolPhase) ?? "Secondary",
+    gradeOrForm: row.grade_or_form ?? "",
     topic: row.topic,
     strand: row.strand,
     description: row.description,
   };
 }
 
-function mapAdjustment(
-  row: Database["public"]["Tables"]["adjustments"]["Row"],
-): AdjustmentRecord {
+function mapAdjustment(row: Row<"adjustments">): AdjustmentRecord {
   return {
     id: row.id,
     studentId: row.student_id,
@@ -78,8 +87,8 @@ function mapAdjustment(
     culturalNote: row.cultural_note,
     traumaNote: row.trauma_note,
     rationale: row.rationale,
-    nccdPillar: row.nccd_pillar as NccdPillar,
-    evidenceType: row.evidence_type as NccdLevel,
+    pillar: row.pillar as LsefPillar,
+    supportLevelAtTime: row.support_level_at_time as SupportLevel,
     teacherAction: row.teacher_action,
     status: row.status as AdjustmentStatus,
     createdAt: row.created_at,
@@ -87,16 +96,15 @@ function mapAdjustment(
   };
 }
 
-function mapEvidence(
-  row: Database["public"]["Tables"]["evidence_logs"]["Row"],
-): EvidenceLog {
+function mapEvidence(row: Row<"evidence_logs">): EvidenceLog {
   return {
     id: row.id,
     adjustmentId: row.adjustment_id,
     studentId: row.student_id,
     logDate: row.log_date,
+    term: row.term ?? 1,
     weekNumber: row.week_number,
-    pillar: row.pillar as NccdPillar,
+    pillar: row.pillar as LsefPillar,
     evidenceSummary: row.evidence_summary,
     source: row.source as EvidenceLog["source"],
     createdAt: row.created_at,
@@ -116,8 +124,8 @@ export function adjustmentToRow(record: AdjustmentRecord, userId: string) {
     cultural_note: record.culturalNote,
     trauma_note: record.traumaNote,
     rationale: record.rationale,
-    nccd_pillar: record.nccdPillar,
-    evidence_type: record.evidenceType,
+    pillar: record.pillar,
+    support_level_at_time: record.supportLevelAtTime,
     teacher_action: record.teacherAction,
     status: record.status,
     created_at: record.createdAt,
@@ -132,6 +140,7 @@ export function evidenceToRow(log: EvidenceLog, userId: string) {
     adjustment_id: log.adjustmentId,
     student_id: log.studentId,
     log_date: log.logDate,
+    term: log.term,
     week_number: log.weekNumber,
     pillar: log.pillar,
     evidence_summary: log.evidenceSummary,
@@ -145,123 +154,149 @@ export function evidenceToRow(log: EvidenceLog, userId: string) {
 const SEED_EVIDENCE: Array<{
   student: string;
   daysAgo: number;
-  pillar: NccdPillar;
+  pillar: LsefPillar;
+  source: EvidenceLog["source"];
   summary: string;
 }> = [
   {
-    student: "Aisha",
-    daysAgo: 18,
+    student: "Tendai",
+    daysAgo: 19,
     pillar: "Consultation",
+    source: "teacher-recorded",
     summary:
-      "Phone call with Aisha's mother through an Arabic interpreter. Agreed on a quiet exit signal and confirmed Friday afternoons are not a good time to call.",
+      "WhatsApp voice-note exchange with Amai Moyo in chiShona. Agreed to use the same picture routine card at home and at school, and that mornings are the best time to call.",
   },
   {
-    student: "Aisha",
-    daysAgo: 11,
-    pillar: "Adjustment",
-    summary:
-      "Provided a visual entry card for group work and seating beside the window. Aisha joined the practical for the full lesson.",
-  },
-  {
-    student: "James",
-    daysAgo: 16,
-    pillar: "Adjustment",
-    summary:
-      "Chunked the practical into four written steps with a visual timer. James completed all four steps unprompted.",
-  },
-  {
-    student: "James",
-    daysAgo: 6,
-    pillar: "Monitoring",
-    summary:
-      "Tracked on-task time across the double period: 34 of 45 minutes, up from 21 minutes in week 1.",
-  },
-  {
-    student: "Thi",
-    daysAgo: 14,
-    pillar: "Adjustment",
-    summary:
-      "Sent the reading passage home 24 hours ahead and offered an oral response option. Thi answered three extension questions verbally.",
-  },
-  {
-    student: "Sarah",
-    daysAgo: 9,
-    pillar: "Adjustment",
-    summary:
-      "Laptop and speech-to-text used for the full written response. Output length doubled compared with handwritten work.",
-  },
-  {
-    student: "Bakari",
-    daysAgo: 13,
-    pillar: "Consultation",
-    summary:
-      "Met with Bakari and the community liaison officer. Agreed on advance notice for any timetable change and an opt-out for family-themed tasks.",
-  },
-  {
-    student: "Bakari",
-    daysAgo: 4,
-    pillar: "Monitoring",
-    summary:
-      "Two schedule changes flagged in advance this week; no withdrawal from class observed on either day.",
-  },
-  {
-    student: "Emma",
+    student: "Tendai",
     daysAgo: 12,
     pillar: "Adjustment",
+    source: "teacher-recorded",
     summary:
-      "Scheduled sensory break at the 45-minute mark plus advance warning of the noisy demonstration. Emma stayed in the room for the whole lesson.",
+      "Gave instructions one step at a time with a picture card, and used the transition song before pack-away. Tendai completed both steps without a reminder.",
   },
   {
-    student: "Emma",
+    student: "Rutendo",
+    daysAgo: 17,
+    pillar: "Adjustment",
+    source: "teacher-recorded",
+    summary:
+      "Enlarged, high-contrast shape cards placed directly in front of her and spectacles worn for the whole table activity. She sorted all eight shapes correctly.",
+  },
+  {
+    student: "Nokuthula",
+    daysAgo: 15,
+    pillar: "Adjustment",
+    source: "teacher-recorded",
+    summary:
+      "Faced the class for every instruction and wrote the four key words on the board before starting. Nokuthula repeated the task back accurately without prompting.",
+  },
+  {
+    student: "Nokuthula",
+    daysAgo: 6,
+    pillar: "Monitoring",
+    source: "teacher-recorded",
+    summary:
+      "Tracked instruction-following across the week: 9 of 10 tasks started correctly, up from 5 of 10 in Week 2.",
+  },
+  {
+    student: "Taku",
+    daysAgo: 13,
+    pillar: "Adjustment",
+    source: "teacher-recorded",
+    summary:
+      "Numbered step card on the desk for the measuring task and the equipment-monitor job. Taku finished all four steps and helped pack away.",
+  },
+  {
+    student: "Anesu",
+    daysAgo: 10,
+    pillar: "Adjustment",
+    source: "teacher-recorded",
+    summary:
+      "Set up a seated station at a workable height before the lesson and gave Anesu the recorder role. She took part in the full practical and drew the group's labelled diagram.",
+  },
+  {
+    student: "Maano",
+    daysAgo: 8,
+    pillar: "Consultation",
+    source: "teacher-recorded",
+    summary:
+      "Voice call with Maano's uncle, with a Tonga-speaking colleague on the line. Agreed to send key words home before each new topic.",
+  },
+  {
+    student: "Kuda",
+    daysAgo: 5,
+    pillar: "Monitoring",
+    source: "teacher-recorded",
+    summary:
+      "Two timetable changes were flagged to Kuda in advance this week. She stayed in the room on both days and used the quiet signal once.",
+  },
+  {
+    student: "Thandi",
     daysAgo: 3,
     pillar: "Review",
+    source: "teacher-recorded",
     summary:
-      "Reviewed the sensory break timing with the learning support team. Keeping the 45-minute cycle for the rest of the term.",
+      "Reviewed the reading support with the learner-support teacher. Keeping advance copies of texts and the oral response option for the rest of the term.",
   },
 ];
 
-async function seedWorkspace(supabase: DB, userId: string): Promise<void> {
-  const { data: classRow, error: classError } = await supabase
+async function seedWorkspace(
+  supabase: DB,
+  userId: string,
+  termConfig: TermConfig,
+): Promise<void> {
+  const { data: classRows, error: classError } = await supabase
     .from("classes")
-    .insert({
-      user_id: userId,
-      name: demoClass.name,
-      year_level: demoClass.yearLevel,
-      subject: demoClass.subject,
-    })
-    .select()
-    .single();
-  if (classError || !classRow) throw classError ?? new Error("Could not create the class");
+    .insert(
+      demoClasses.map((c) => ({
+        user_id: userId,
+        name: c.name,
+        phase: c.phase,
+        grade_or_form: c.gradeOrForm,
+        learning_area: c.learningArea,
+        medium_of_instruction: c.mediumOfInstruction,
+      })),
+    )
+    .select();
+  if (classError || !classRows) throw classError ?? new Error("Could not create the classes");
+
+  const classIdByName = new Map(classRows.map((row) => [row.name, row.id]));
+  const seedClassId = (seedId: string) =>
+    classIdByName.get(demoClasses.find((c) => c.id === seedId)?.name ?? "") ?? null;
 
   const { data: studentRows, error: studentError } = await supabase
     .from("students")
     .insert(
       demoStudents.map((s, i) => ({
         user_id: userId,
-        class_id: classRow.id,
+        class_id: seedClassId(s.classId)!,
         first_name: s.firstName,
         last_name: s.lastName,
         preferred_name: s.preferredName,
-        profile: s.profile as unknown as Database["public"]["Tables"]["students"]["Insert"]["profile"],
+        profile:
+          s.profile as unknown as Database["public"]["Tables"]["students"]["Insert"]["profile"],
         sort_order: i,
       })),
     )
     .select();
-  if (studentError || !studentRows) throw studentError ?? new Error("Could not add students");
+  if (studentError || !studentRows) throw studentError ?? new Error("Could not add learners");
 
+  const topicInserts = Object.entries(demoTopicsByClass).flatMap(([seedId, topics]) =>
+    topics.map((t, i) => ({
+      user_id: userId,
+      class_id: seedClassId(seedId),
+      learning_area: t.learningArea,
+      phase: t.phase,
+      grade_or_form: t.gradeOrForm,
+      topic: t.topic,
+      strand: t.strand,
+      description: t.description,
+      sort_order: i,
+    })),
+  );
   const { data: topicRows, error: topicError } = await supabase
     .from("curriculum_topics")
-    .insert(
-      demoTopics.map((t, i) => ({
-        user_id: userId,
-        subject: t.subject,
-        year_level: t.yearLevel,
-        topic: t.topic,
-        strand: t.strand,
-        description: t.description,
-        sort_order: i,
-      })),
-    )
+    .insert(topicInserts)
     .select();
   if (topicError) throw topicError;
 
@@ -271,16 +306,18 @@ async function seedWorkspace(supabase: DB, userId: string): Promise<void> {
     const studentId = byName.get(entry.student);
     if (!studentId) return [];
     const created = isoDaysAgo(entry.daysAgo);
+    const { term, week } = termAndWeekFor(new Date(created), termConfig);
     return [
       {
         user_id: userId,
         student_id: studentId,
         adjustment_id: null,
         log_date: created.slice(0, 10),
-        week_number: weekNumberFor(new Date(created)),
+        term,
+        week_number: week,
         pillar: entry.pillar,
         evidence_summary: entry.summary,
-        source: "teacher-recorded",
+        source: entry.source,
         created_at: created,
       },
     ];
@@ -290,53 +327,57 @@ async function seedWorkspace(supabase: DB, userId: string): Promise<void> {
     if (error) throw error;
   }
 
-  const firstTopic = topicRows?.[0]?.id ?? null;
-  const aisha = byName.get("Aisha");
-  const james = byName.get("James");
+  const formTwoId = seedClassId("class-form-2-blue");
+  const formTwoTopic =
+    topicRows?.find((t) => t.class_id === formTwoId)?.id ?? topicRows?.[0]?.id ?? null;
+  const gradeFiveId = seedClassId("class-grade-5-ruby");
+  const gradeFiveTopic = topicRows?.find((t) => t.class_id === gradeFiveId)?.id ?? null;
+
+  const anesu = byName.get("Anesu");
+  const taku = byName.get("Taku");
+
   const seedAdjustments = [
-    aisha && {
+    anesu && {
       user_id: userId,
-      student_id: aisha,
-      class_id: classRow.id,
-      curriculum_topic_id: firstTopic,
-      activity_description: "Group practical: observing evidence of chemical change.",
+      student_id: anesu,
+      class_id: formTwoId,
+      curriculum_topic_id: formTwoTopic,
+      activity_description: "Group practical: separating a mixture of sand, salt and water.",
       generated_adjustment:
-        "Give Aisha a named role card (observer/recorder) before the group forms, and seat the group away from the fume cupboard so the extraction fan noise is muted.",
+        "Consider setting up Anesu's station at a seated working height before the class arrives, with the filter funnel and beakers within arm's reach, and give her the recorder and diagram role for the group. You might try clearing one clear path to the bench so she moves into the group rather than working at the edge of it.",
       udl_benefit:
-        "A defined role and a written entry point reduce the working-memory load of joining an open-ended group task for every student.",
-      cultural_note:
-        "Aisha is still building academic English. The role card uses the same five words each lesson so the routine, not the language, carries the meaning.",
-      trauma_note:
-        "Sudden loud noise is a known trigger. Advance warning of the fan and a visible exit to the quiet corner keep her in control of the space.",
+        "A prepared station and a named role also help learners who arrive late, learners who find open-ended group work hard to enter, and learners who work more accurately with a defined job.",
+      cultural_note: "No specific cultural note for this lesson.",
+      trauma_note: "No specific trauma note for this lesson.",
       rationale:
-        "Predictable entry plus reduced auditory load addresses the functional impact recorded in her profile without lowering the curriculum expectation.",
-      nccd_pillar: "Adjustment",
-      evidence_type: "Substantial",
+        "The recorded barrier is bench height and reach, not understanding, so changing the physical setup keeps the full practical expectation in place.",
+      pillar: "Adjustment",
+      support_level_at_time: "Level 4",
       teacher_action: null,
       status: "implemented",
-      created_at: isoDaysAgo(11),
-      implemented_at: isoDaysAgo(11),
+      created_at: isoDaysAgo(10),
+      implemented_at: isoDaysAgo(10),
     },
-    james && {
+    taku && {
       user_id: userId,
-      student_id: james,
-      class_id: classRow.id,
-      curriculum_topic_id: firstTopic,
-      activity_description: "Group practical: observing evidence of chemical change.",
+      student_id: taku,
+      class_id: gradeFiveId,
+      curriculum_topic_id: gradeFiveTopic,
+      activity_description: "Measuring the length and mass of classroom objects in groups.",
       generated_adjustment:
-        "Break the method into four numbered steps on a card at the bench and give James the equipment-manager role so the task stays physical.",
+        "Consider writing the method as four numbered steps on a card taped to Taku's desk, and giving him the equipment-monitor job so the task stays physical. You might try a quick check-in after step two rather than a reminder at the end.",
       udl_benefit:
-        "Written, chunked steps beside the practical support every student who loses the thread of a spoken method.",
-      cultural_note: "No cultural adjustment required for this task.",
-      trauma_note: "No trauma-related considerations recorded for James.",
+        "Written, numbered steps beside the task also support learners who are learning through English, learners who miss spoken instructions, and anyone returning after an absence.",
+      cultural_note: "No specific cultural note for this lesson.",
+      trauma_note: "No specific trauma note for this lesson.",
       rationale:
-        "Multi-step verbal instruction is the recorded barrier; converting it to written chunks with a movement-based role targets exactly that.",
-      nccd_pillar: "Adjustment",
-      evidence_type: "Supplementary",
+        "Multi-step spoken instruction is the recorded barrier, so converting it into short written steps with a movement role targets exactly that.",
+      pillar: "Adjustment",
+      support_level_at_time: "Level 2",
       teacher_action: null,
       status: "implemented",
-      created_at: isoDaysAgo(16),
-      implemented_at: isoDaysAgo(16),
+      created_at: isoDaysAgo(13),
+      implemented_at: isoDaysAgo(13),
     },
   ].filter(Boolean) as Database["public"]["Tables"]["adjustments"]["Insert"][];
 
@@ -348,17 +389,17 @@ async function seedWorkspace(supabase: DB, userId: string): Promise<void> {
 
 /* ---------------------------------------------------------------- loading */
 
-export function mapProfile(
-  row: Database["public"]["Tables"]["profiles"]["Row"],
-): TeacherProfile {
+export function mapProfile(row: Row<"profiles">): TeacherProfile {
   return {
     id: row.id,
     fullName: row.full_name,
     schoolName: row.school_name,
-    state: row.state,
+    schoolType: row.school_type ?? "Government",
+    province: row.province ?? "Harare",
     role: row.role,
-    yearLevel: row.year_level,
+    phase: row.phase ?? "Secondary",
     assessmentContext: row.assessment_context,
+    termConfig: normaliseTermConfig(row.term_config),
     aiConsent: row.ai_consent,
     aiConsentAt: row.ai_consent_at,
   };
@@ -393,7 +434,7 @@ export async function loadWorkspaceForUser(
     .order("created_at", { ascending: true });
 
   if (!existingClasses || existingClasses.length === 0) {
-    await seedWorkspace(supabase, userId);
+    await seedWorkspace(supabase, userId, profile.termConfig);
   }
 
   const [classes, students, topics, adjustments, evidenceLogs] = await Promise.all([
@@ -415,10 +456,17 @@ export async function loadWorkspaceForUser(
 }
 
 export async function resetWorkspaceForUser(supabase: DB, userId: string): Promise<void> {
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+  const termConfig = normaliseTermConfig(profileRow?.term_config);
+
   await supabase.from("evidence_logs").delete().eq("user_id", userId);
   await supabase.from("adjustments").delete().eq("user_id", userId);
   await supabase.from("students").delete().eq("user_id", userId);
   await supabase.from("curriculum_topics").delete().eq("user_id", userId);
   await supabase.from("classes").delete().eq("user_id", userId);
-  await seedWorkspace(supabase, userId);
+  await seedWorkspace(supabase, userId, termConfig);
 }

@@ -22,29 +22,34 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { StudentAvatar } from "@/components/StudentAvatar";
-import { AiBadge, CaldBadge, NccdLevelBadge, PillarBadge } from "@/components/Badges";
-import { useAppState, newId, weekNumberFor } from "@/lib/app-state";
+import { AiBadge, LanguageBadge, SupportLevelBadge, PillarBadge } from "@/components/Badges";
+import { useAppState, useTerm, newId } from "@/lib/app-state";
 import { generateAdjustment } from "@/lib/adjustments.functions";
 import { recordActivity } from "@/lib/activity";
-import { isCald, type AdjustmentRecord, type Student } from "@/lib/demo-data";
+import {
+  isMultilingual,
+  SUPPORT_CATEGORY_LABEL,
+  type AdjustmentRecord,
+  type Student,
+} from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/planner")({
   head: () => ({
     meta: [
-      { title: "Lesson Planner — Generate Reasonable Adjustments | SameBasis" },
+      { title: "Lesson Planner — Reasonable Adjustments | SameBasis Zimbabwe" },
       {
         name: "description",
         content:
-          "Choose a class and curriculum topic and get specific, evidence-based reasonable adjustments for each student, reviewed side-by-side before anything is saved.",
+          "Choose a class and a ZIMSEC-aligned topic and get a specific reasonable adjustment for each learner, reviewed side by side before anything is saved.",
       },
       {
         property: "og:title",
-        content: "Lesson Planner — Generate Reasonable Adjustments | SameBasis",
+        content: "Lesson Planner — Reasonable Adjustments | SameBasis Zimbabwe",
       },
       {
         property: "og:description",
         content:
-          "Generate, review, edit or regenerate each student's adjustment side-by-side with the original AI output before it becomes NCCD evidence.",
+          "Generate, review, edit or regenerate each learner's adjustment beside the original AI output before it becomes LSEF evidence.",
       },
     ],
   }),
@@ -88,11 +93,13 @@ function StepHeading({ step, title, hint }: { step: number; title: string; hint?
 
 function Planner() {
   const { profile, classes, students, topics, addAdjustment, addEvidenceLog } = useAppState();
+  const term = useTerm();
   const assessmentContext = profile?.assessmentContext?.trim() ?? "";
   const runGenerate = useServerFn(generateAdjustment);
 
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
-  const [topicId, setTopicId] = useState(topics[0]?.id ?? "");
+  const classTopics = topics.filter((t) => !t.classId || t.classId === classId);
+  const [topicId, setTopicId] = useState(classTopics[0]?.id ?? topics[0]?.id ?? "");
   const [activity, setActivity] = useState("");
   const roster = students.filter((s) => s.classId === classId);
   const [selectedIds, setSelectedIds] = useState<string[]>(roster.map((s) => s.id));
@@ -119,24 +126,33 @@ function Planner() {
     const started = performance.now();
     const res = await runGenerate({
       data: {
-        studentName: student.preferredName,
-        yearLevel: profile?.yearLevel ?? klass.yearLevel,
-        nccdCategory: p.nccdCategory,
-        nccdLevel: p.nccdLevel,
-        functionalDescription: p.primaryDiagnosis
-          ? `${p.primaryDiagnosis}. ${p.functionalDescription}`
+        learnerName: student.preferredName,
+        gradeOrForm: klass.gradeOrForm,
+        supportCategory: p.supportCategory,
+        supportLevel: p.supportLevel,
+        functionalDescription: p.primaryNeed
+          ? `${p.primaryNeed}. ${p.functionalDescription}`
           : p.functionalDescription,
         culturalBackground: p.culturalBackground,
-        languagesSpoken: p.languagesSpoken,
-        ealdLevel: p.ealdLevel,
+        homeLanguage: p.homeLanguage,
+        languageOfLearningProficiency: p.languageOfLearningProficiency,
         traumaFlags: p.traumaFlags,
         knownTriggers: p.knownTriggers,
         calmingStrategies: p.calmingStrategies,
         strengths: p.strengths,
-        iepGoals: p.iepGoals,
-        subject: klass.subject,
+        supportGoals: p.supportGoals,
+        assistiveAids: p.assistiveAids,
+        learningArea: klass.learningArea,
         topic: topic.topic,
         topicDescription: topic.description,
+        mediumOfInstruction: klass.mediumOfInstruction,
+        teachingContext: [
+          `${profile?.schoolType ?? "Government"} school`,
+          profile?.province ? `${profile.province} province` : null,
+          `Term ${term.term}, week ${term.week}`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         activityDescription: assessmentContext
           ? `${activity}${activity ? ". " : ""}Assessment context: ${assessmentContext}`
           : activity,
@@ -281,7 +297,7 @@ function Planner() {
     });
     setBulkBusy(null);
     toast.success(`Accepted ${pending.length} adjustments`, {
-      description: "All logged against the NCCD Adjustment pillar.",
+      description: "All logged against the LSEF Adjustment pillar.",
     });
   }
 
@@ -307,8 +323,8 @@ function Planner() {
       culturalNote: isNoteMeaningful(body.culturalNote) ? body.culturalNote : null,
       traumaNote: isNoteMeaningful(body.traumaNote) ? body.traumaNote : null,
       rationale: body.rationale,
-      nccdPillar: "Adjustment",
-      evidenceType: student.profile.nccdLevel,
+      pillar: "Adjustment",
+      supportLevelAtTime: student.profile.supportLevel,
       teacherAction: null,
       status: status === "implemented" && edited ? "modified" : status,
       createdAt: now.toISOString(),
@@ -332,7 +348,7 @@ function Planner() {
       surface: "planner",
       studentId: student.id,
       adjustmentId: record.id,
-      summary: `${topic.topic} — ${status === "implemented" ? "accepted and logged as NCCD evidence" : status === "declined" ? "declined, nothing logged" : "saved for later"}.`,
+      summary: `${topic.topic} — ${status === "implemented" ? "accepted and logged as LSEF evidence" : status === "declined" ? "declined, nothing logged" : "saved for later"}.`,
     });
 
     if (status === "implemented") {
@@ -341,7 +357,8 @@ function Planner() {
         adjustmentId: record.id,
         studentId: student.id,
         logDate: now.toISOString().slice(0, 10),
-        weekNumber: weekNumberFor(now),
+        term: term.forDate(now).term,
+        weekNumber: term.forDate(now).week,
         pillar: "Adjustment",
         evidenceSummary: `${topic.topic}: ${body.adjustment}`,
         source: edited ? "teacher-edited" : "AI-generated",
@@ -349,7 +366,7 @@ function Planner() {
       });
       if (!silent)
         toast.success(`Logged for ${student.preferredName}`, {
-          description: "Evidence recorded against the NCCD Adjustment pillar.",
+          description: "Evidence recorded against the LSEF Adjustment pillar.",
         });
     } else if (status === "saved") {
       if (!silent) toast.success(`Saved for later — ${student.preferredName}`);
@@ -399,13 +416,13 @@ function Planner() {
               </select>
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="section-label">Curriculum topic</span>
+              <span className="section-label">Learning area topic</span>
               <select
                 value={topicId}
                 onChange={(e) => setTopicId(e.target.value)}
                 className="min-h-[44px] rounded-lg border border-input bg-background px-3 text-sm"
               >
-                {topics.map((t) => (
+                {classTopics.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.topic}
                   </option>
@@ -417,7 +434,7 @@ function Planner() {
               <input
                 value={activity}
                 onChange={(e) => setActivity(e.target.value)}
-                placeholder="e.g. Group experiment with Bunsen burners"
+                placeholder="e.g. Group practical with one shared burner"
                 className="min-h-[44px] rounded-lg border border-input bg-background px-3 text-sm"
               />
             </label>
@@ -435,8 +452,8 @@ function Planner() {
         <section className="rounded-xl bg-card p-6 shadow-warm-sm">
           <StepHeading
             step={2}
-            title="Review students"
-            hint="Everyone with an active NCCD profile is selected by default."
+            title="Review learners"
+            hint="Every learner with an active support profile is selected by default."
           />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {roster.map((s) => {
@@ -460,7 +477,8 @@ function Planner() {
                       {s.preferredName}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {s.profile.nccdCategory} · {s.profile.nccdLevel}
+                      {SUPPORT_CATEGORY_LABEL[s.profile.supportCategory]} ·{" "}
+                      {s.profile.supportLevel}
                     </span>
                   </span>
                 </label>
@@ -487,13 +505,13 @@ function Planner() {
             )}
             {generating
               ? "Consulting the evidence base…"
-              : `Generate adjustments for ${selectedIds.length} ${selectedIds.length === 1 ? "student" : "students"}`}
+              : `Generate adjustments for ${selectedIds.length} ${selectedIds.length === 1 ? "learner" : "learners"}`}
           </button>
 
           {generating && (
             <div className="mt-4">
               <p aria-live="polite" className="text-sm text-muted-foreground">
-                Working through {selectedIds.length} students in parallel — {doneCount} of{" "}
+                Working through {selectedIds.length} learners in parallel — {doneCount} of{" "}
                 {selectedIds.length} ready.
               </p>
               <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-muted">
@@ -608,7 +626,7 @@ function Planner() {
             <div className="mt-6 rounded-xl bg-accent/20 p-5">
               <p className="text-sm text-foreground">
                 Accepted adjustments are timestamped and written to the Evidence Log against the
-                NCCD Adjustment pillar.
+                LSEF Adjustment pillar.
               </p>
               <Link
                 to="/evidence"
@@ -669,14 +687,15 @@ function ReviewCard({
               {student.preferredName} {student.lastName}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {student.profile.nccdCategory} · {student.profile.functionalDescription.slice(0, 60)}…
+              {SUPPORT_CATEGORY_LABEL[student.profile.supportCategory]} ·{" "}
+              {student.profile.functionalDescription.slice(0, 60)}…
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <AiBadge />
-          <NccdLevelBadge level={student.profile.nccdLevel} />
-          {isCald(student) && <CaldBadge label={student.profile.culturalBackground ?? undefined} />}
+          <SupportLevelBadge level={student.profile.supportLevel} />
+          {isMultilingual(student) && <LanguageBadge label={student.profile.homeLanguage} />}
           {draft.regenCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
               Regenerated ×{draft.regenCount}
@@ -729,7 +748,7 @@ function ReviewCard({
               value={body.udlBenefit}
               onChange={(e) => onChange({ udlBenefit: e.target.value })}
               rows={2}
-              aria-label={`Edit UDL benefit for ${student.preferredName}`}
+              aria-label={`Edit universal benefit for ${student.preferredName}`}
               className="w-full rounded-lg border border-input bg-background p-2 text-sm"
             />
           ) : (
@@ -762,7 +781,7 @@ function ReviewCard({
         <div className="flex flex-wrap items-center gap-2">
           <PillarBadge pillar="Adjustment" />
           <span className="text-xs text-muted-foreground">
-            Evidence type: {student.profile.nccdLevel}
+            Support level: {student.profile.supportLevel}
           </span>
         </div>
       </div>
@@ -771,7 +790,7 @@ function ReviewCard({
         {outcome ? (
           <p className="text-sm font-medium text-primary">
             {outcome === "implemented"
-              ? "Accepted and logged as NCCD evidence."
+              ? "Accepted and logged as LSEF evidence."
               : outcome === "saved"
                 ? "Saved for later. No evidence logged."
                 : "Declined. No evidence logged."}

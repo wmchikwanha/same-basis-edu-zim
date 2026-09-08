@@ -21,14 +21,14 @@ export type Database = {
           created_at: string
           cultural_note: string | null
           curriculum_topic_id: string | null
-          evidence_type: string
           generated_adjustment: string
           id: string
           implemented_at: string | null
-          nccd_pillar: string
+          pillar: string
           rationale: string
           status: string
           student_id: string
+          support_level_at_time: string
           teacher_action: string | null
           trauma_note: string | null
           udl_benefit: string
@@ -40,14 +40,14 @@ export type Database = {
           created_at?: string
           cultural_note?: string | null
           curriculum_topic_id?: string | null
-          evidence_type?: string
           generated_adjustment?: string
           id?: string
           implemented_at?: string | null
-          nccd_pillar?: string
+          pillar?: string
           rationale?: string
           status?: string
           student_id: string
+          support_level_at_time?: string
           teacher_action?: string | null
           trauma_note?: string | null
           udl_benefit?: string
@@ -59,14 +59,14 @@ export type Database = {
           created_at?: string
           cultural_note?: string | null
           curriculum_topic_id?: string | null
-          evidence_type?: string
           generated_adjustment?: string
           id?: string
           implemented_at?: string | null
-          nccd_pillar?: string
+          pillar?: string
           rationale?: string
           status?: string
           student_id?: string
+          support_level_at_time?: string
           teacher_action?: string | null
           trauma_note?: string | null
           udl_benefit?: string
@@ -153,25 +153,34 @@ export type Database = {
       classes: {
         Row: {
           created_at: string
+          grade_or_form: string
           id: string
+          learning_area: string
+          medium_of_instruction: string
           name: string
-          subject: string
+          phase: string
           user_id: string
           year_level: number
         }
         Insert: {
           created_at?: string
+          grade_or_form?: string
           id?: string
+          learning_area: string
+          medium_of_instruction?: string
           name: string
-          subject: string
+          phase?: string
           user_id: string
           year_level?: number
         }
         Update: {
           created_at?: string
+          grade_or_form?: string
           id?: string
+          learning_area?: string
+          medium_of_instruction?: string
           name?: string
-          subject?: string
+          phase?: string
           user_id?: string
           year_level?: number
         }
@@ -179,39 +188,56 @@ export type Database = {
       }
       curriculum_topics: {
         Row: {
+          class_id: string | null
           created_at: string
           description: string
+          grade_or_form: string
           id: string
+          learning_area: string
+          phase: string
           sort_order: number
           strand: string
-          subject: string
           topic: string
           user_id: string
           year_level: number
         }
         Insert: {
+          class_id?: string | null
           created_at?: string
           description?: string
+          grade_or_form?: string
           id?: string
+          learning_area: string
+          phase?: string
           sort_order?: number
           strand: string
-          subject: string
           topic: string
           user_id: string
           year_level?: number
         }
         Update: {
+          class_id?: string | null
           created_at?: string
           description?: string
+          grade_or_form?: string
           id?: string
+          learning_area?: string
+          phase?: string
           sort_order?: number
           strand?: string
-          subject?: string
           topic?: string
           user_id?: string
           year_level?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_topics_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       evidence_logs: {
         Row: {
@@ -223,6 +249,7 @@ export type Database = {
           pillar: string
           source: string
           student_id: string
+          term: number
           user_id: string
           week_number: number
         }
@@ -235,6 +262,7 @@ export type Database = {
           pillar?: string
           source?: string
           student_id: string
+          term?: number
           user_id: string
           week_number?: number
         }
@@ -247,6 +275,7 @@ export type Database = {
           pillar?: string
           source?: string
           student_id?: string
+          term?: number
           user_id?: string
           week_number?: number
         }
@@ -275,9 +304,12 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          phase: string
+          province: string
           role: string
           school_name: string
-          state: string
+          school_type: string
+          term_config: Json
           updated_at: string
           year_level: number
         }
@@ -288,9 +320,12 @@ export type Database = {
           created_at?: string
           full_name?: string
           id: string
+          phase?: string
+          province?: string
           role?: string
           school_name?: string
-          state?: string
+          school_type?: string
+          term_config?: Json
           updated_at?: string
           year_level?: number
         }
@@ -301,9 +336,12 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          phase?: string
+          province?: string
           role?: string
           school_name?: string
-          state?: string
+          school_type?: string
+          term_config?: Json
           updated_at?: string
           year_level?: number
         }

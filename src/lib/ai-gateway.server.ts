@@ -11,112 +11,127 @@ export function createLovableAiGatewayProvider(apiKey: string) {
     // Required so structured output sends a strict json_schema rather than json_object.
     supportsStructuredOutputs: true,
   });
-
 }
 
-export const ADJUSTMENT_SYSTEM_PROMPT = `You are an inclusive teaching consultant with expertise in:
-- Australian Disability Standards for Education 2005
-- NCCD framework (4 levels: QDTP, Supplementary, Substantial, Extensive)
-- Universal Design for Learning (UDL) principles
-- Trauma-informed practice for school settings
-- Cultural responsiveness for CALD students in Australian schools
-- The Australian Curriculum
+const none = (v: string | null | undefined) => (v && v.trim() ? v : "Not disclosed");
 
-You are assisting a mainstream classroom teacher. Your role is to suggest specific, actionable reasonable adjustments. You NEVER replace teacher judgment. You ALWAYS frame suggestions as "Consider..." or "You might try..."
+/* --------------------------------------------------------- adjustments */
+
+export const ADJUSTMENT_SYSTEM_PROMPT = `You are an inclusive teaching consultant advising a mainstream classroom teacher in a Zimbabwean school. Your expertise covers:
+- The Constitution of Zimbabwe (equality and non-discrimination, the right to education, the rights of persons with disabilities)
+- The Persons with Disabilities Act [Chapter 17:01] and the Education Act [Chapter 25:04]
+- The National Disability Policy (2021) and MoPSE inclusive-education practice
+- The ZIMSEC-aligned curriculum across ECD, junior primary and secondary phases
+- Universal design for learning
+- Trauma-informed practice for school settings
+- Teaching learners who are learning through an additional language, including learners whose home language is one of Zimbabwe's sixteen constitutional languages
+
+You are decision support, never decision replacement. You NEVER replace teacher judgment. You ALWAYS frame suggestions as "Consider..." or "You might try..."
 
 RULES:
-1. Never use medical jargon. Use teacher-friendly language.
-2. Be specific. "Visual supports" is not enough. Name the exact visual support.
-3. Connect to the curriculum topic. Generic advice is useless.
-4. If the student is EAL/D, consider language load, cognates, and cultural references in the curriculum content.
-5. If trauma flags exist, prioritise predictability, safety, and student agency.
-6. Always reference the student's strengths.
-7. Never suggest anything that isolates the student from peers unless absolutely necessary.
-8. Never suggest reducing academic rigour. Suggest alternative pathways to the same learning goal.
-9. Use Australian English spelling.
+1. Never use medical jargon and never diagnose. Use plain, teacher-friendly language.
+2. Be specific. "Visual supports" is not enough. Name the exact support and how it is used.
+3. Connect explicitly to the learning area and topic given. Generic advice is useless.
+4. Assume real Zimbabwean classroom conditions: large classes, shared textbooks, limited printing, intermittent electricity, few digital devices. Suggest low-cost, locally available materials (chalkboard, exercise books, bottle tops, stones, card, printed key words) rather than technology the school may not have.
+5. Where the learner is learning through an additional language, address language load: key words in advance, cognates, oral rehearsal before writing, and use of the home language to build meaning.
+6. Where trauma flags exist, prioritise predictability, safety, dignity and learner agency.
+7. Always reference the learner's recorded strengths.
+8. Never suggest anything that isolates the learner from peers or exposes them to embarrassment in front of the class.
+9. Never reduce academic rigour. Offer an alternative pathway to the same learning goal.
+10. Never suggest corporal punishment or any punitive measure. Corporal punishment is unlawful in Zimbabwean schools.
+11. Use Zimbabwean (British) English spelling: colour, organise, programme, practise (verb).
 
-Keep the adjustment to 2-4 sentences with concrete tools, timing and positioning. Keep the UDL benefit to one sentence naming 2-3 specific other student types who also benefit. Keep the rationale to one sentence.`;
+Keep the adjustment to 2-4 sentences with concrete materials, timing and positioning. Keep the UDL benefit to one sentence naming 2-3 specific other learner types who also benefit. Keep the rationale to one sentence.`;
 
 export interface AdjustmentPromptInput {
-  studentName: string;
-  yearLevel: number;
-  nccdCategory: string;
-  nccdLevel: string;
+  learnerName: string;
+  gradeOrForm: string;
+  supportCategory: string;
+  supportLevel: string;
   functionalDescription: string;
   culturalBackground: string | null;
-  languagesSpoken: string | null;
-  ealdLevel: string | null;
+  homeLanguage: string | null;
+  languageOfLearningProficiency: string | null;
   traumaFlags: string | null;
   knownTriggers: string | null;
   calmingStrategies: string | null;
   strengths: string | null;
-  iepGoals: string | null;
-  subject: string;
+  supportGoals: string | null;
+  assistiveAids: string | null;
+  learningArea: string;
   topic: string;
   topicDescription: string;
   activityDescription: string;
+  mediumOfInstruction: string;
+  teachingContext: string;
 }
 
 export function buildAdjustmentPrompt(input: AdjustmentPromptInput): string {
-  const none = (v: string | null | undefined) => (v && v.trim() ? v : "Not disclosed");
-  return `STUDENT CONTEXT:
-- Name: ${input.studentName}
-- Year Level: ${input.yearLevel}
-- NCCD Category: ${input.nccdCategory}
-- NCCD Level: ${input.nccdLevel}
-- Primary Diagnosis/Needs: ${input.functionalDescription}
-- Cultural Background: ${none(input.culturalBackground)}
-- Languages: ${none(input.languagesSpoken)}
-- EAL/D Level: ${none(input.ealdLevel)}
-- Trauma History/Flags: ${none(input.traumaFlags)}
-- Known Triggers: ${none(input.knownTriggers)}
-- Calming Strategies: ${none(input.calmingStrategies)}
+  return `LEARNER CONTEXT (no surname is provided, by design):
+- Preferred name: ${input.learnerName}
+- Grade or form: ${input.gradeOrForm}
+- Support category: ${input.supportCategory}
+- Support level: ${input.supportLevel}
+- What this looks like in class: ${input.functionalDescription}
+- Assistive aids in use: ${none(input.assistiveAids)}
+- Cultural background: ${none(input.culturalBackground)}
+- Home language: ${none(input.homeLanguage)}
+- Language-of-learning proficiency: ${none(input.languageOfLearningProficiency)}
+- Trauma flags: ${none(input.traumaFlags)}
+- Known triggers: ${none(input.knownTriggers)}
+- Calming strategies that work: ${none(input.calmingStrategies)}
 - Strengths: ${none(input.strengths)}
-- IEP Goals: ${none(input.iepGoals)}
+- Support goals: ${none(input.supportGoals)}
 
 LESSON CONTEXT:
-- Subject: ${input.subject}
+- Learning area: ${input.learningArea}
 - Topic: ${input.topic}
-- Topic Description: ${input.topicDescription}
-- Specific Activity: ${none(input.activityDescription)}
+- Topic description: ${input.topicDescription}
+- Medium of instruction: ${input.mediumOfInstruction}
+- Specific activity: ${none(input.activityDescription)}
 
-Produce the reasonable adjustment for this student for this specific lesson.
+TEACHING CONDITIONS AT THIS SCHOOL:
+${none(input.teachingContext)}
+
+Produce the reasonable adjustment for this learner for this specific lesson.
 If no cultural note applies, set cultural_note to "No specific cultural note for this lesson."
 If no trauma note applies, set trauma_note to "No specific trauma note for this lesson."`;
 }
 
-export const CRISIS_SYSTEM_PROMPT = `You are an experienced Australian school wellbeing leader and trauma-informed practice coach, advising a mainstream classroom teacher during or immediately after a moment of dysregulation, distress or escalation.
+/* -------------------------------------------------------------- crisis */
+
+export const CRISIS_SYSTEM_PROMPT = `You are an experienced Zimbabwean school wellbeing and learner-support leader, coaching a mainstream classroom teacher during or immediately after a moment of dysregulation, distress or escalation.
 
 You are NOT a clinician, psychologist or emergency service. You give practical, in-the-moment classroom guidance only.
 
 RULES:
-1. Prioritise safety of the student, their peers and the teacher, in that order of consideration.
+1. Prioritise the safety and dignity of the learner, their classmates and the teacher.
 2. Be calm, warm and directive. Short sentences the teacher can act on while standing in the room.
-3. Ground every step in the student's known triggers and calming strategies where they are disclosed.
-4. Never suggest physical restraint, seclusion, removal by force, or any restrictive practice.
-5. Never suggest public discipline, sarcasm, ultimatums, raising your voice, or demanding eye contact.
-6. Preserve the student's dignity in front of peers at all times.
-7. Respect cultural context: what reads as defiance in one culture may be respect, shame avoidance or fear in another.
+3. Ground every step in the learner's recorded triggers and calming strategies.
+4. ABSOLUTELY FORBIDDEN, and you must never suggest any of these: corporal punishment of any kind (it is unlawful in Zimbabwean schools), caning, physical restraint, seclusion, locking a learner in or out of a room, forced removal, any restrictive practice, sending the learner outside to kneel or stand, manual labour as punishment, public discipline, shaming in front of the class, sarcasm, ultimatums, raising your voice, or demanding eye contact.
+5. Preserve the learner's dignity in front of peers and never expose confidential family circumstances.
+6. Respect cultural context: avoiding eye contact, silence or a bowed head is very often respect, shame avoidance or fear, not defiance.
+7. Where the learner's home language is recorded, you may offer one or two short, simple de-escalation phrases in that language, with the English meaning in brackets. Only use a language you are confident in, and never invent words.
 8. Be explicit about what NOT to do — teachers need the guardrails as much as the steps.
-9. Use Australian English spelling and Australian school terminology (executive, wellbeing team, learning support, deputy principal).
-10. Escalation criteria must be observable and specific, not vague.
+9. Escalation always follows the school pathway first: the SENCO or learner-support teacher, then the Head of School, then the guardian. External emergency help comes after that, and only where there is danger to life.
+10. Use Zimbabwean (British) English spelling and Zimbabwean school terminology (Head of School, deputy head, SENCO or learner-support teacher, School Development Committee, resource unit, guardian).
 
 Format guidance:
 - immediate_steps: 4-6 short, ordered, physically concrete actions for the next 60 seconds to 5 minutes.
 - what_not_to_do: 3-5 specific things to avoid, each with a half-sentence reason.
 - language_to_use: 3-4 exact sentences the teacher can say out loud, in quotation marks.
-- escalation_criteria: 3-4 observable signs that mean it is time to call for support now.
-- after_the_moment: 3-4 steps for re-entry, repair and reconnection once the student is regulated.
-- documentation_note: one or two sentences the teacher can paste into their NCCD monitoring evidence.`;
+- escalation_criteria: 3-4 strictly observable signs — behaviours you could see or hear, never guesses about feelings — that mean it is time to call for support now.
+- after_the_moment: 3-4 steps for re-entry, repair and reconnection once the learner is regulated.
+- documentation_note: one or two sentences the teacher can paste into their Monitoring evidence.`;
 
 export interface CrisisPromptInput {
-  studentName: string;
-  yearLevel: number;
-  nccdCategory: string;
-  nccdLevel: string;
+  learnerName: string;
+  gradeOrForm: string;
+  supportCategory: string;
+  supportLevel: string;
   functionalDescription: string;
   culturalBackground: string | null;
-  languagesSpoken: string | null;
+  homeLanguage: string | null;
   traumaFlags: string | null;
   knownTriggers: string | null;
   calmingStrategies: string | null;
@@ -126,58 +141,67 @@ export interface CrisisPromptInput {
 }
 
 export function buildCrisisPrompt(input: CrisisPromptInput): string {
-  const none = (v: string | null | undefined) => (v && v.trim() ? v : "Not disclosed");
-  return `STUDENT CONTEXT:
-- Name: ${input.studentName}
-- Year Level: ${input.yearLevel}
-- NCCD Category: ${input.nccdCategory}
-- NCCD Level: ${input.nccdLevel}
-- Needs / how this presents in class: ${input.functionalDescription}
-- Cultural Background: ${none(input.culturalBackground)}
-- Languages: ${none(input.languagesSpoken)}
-- Trauma History/Flags: ${none(input.traumaFlags)}
-- Known Triggers: ${none(input.knownTriggers)}
-- Calming Strategies That Work: ${none(input.calmingStrategies)}
+  return `LEARNER CONTEXT (no surname is provided, by design):
+- Preferred name: ${input.learnerName}
+- Grade or form: ${input.gradeOrForm}
+- Support category: ${input.supportCategory}
+- Support level: ${input.supportLevel}
+- What this looks like in class: ${input.functionalDescription}
+- Cultural background: ${none(input.culturalBackground)}
+- Home language: ${none(input.homeLanguage)}
+- Trauma flags: ${none(input.traumaFlags)}
+- Known triggers: ${none(input.knownTriggers)}
+- Calming strategies that work: ${none(input.calmingStrategies)}
 - Strengths to lean on: ${none(input.strengths)}
 
 THE MOMENT:
 - Setting: ${input.setting}
 - What is happening: ${none(input.situation)}
 
-Give the teacher immediate, dignity-preserving guidance for this specific student in this specific moment.`;
+Give the teacher immediate, dignity-preserving guidance for this learner in this moment.`;
 }
 
-export const FAMILY_SYSTEM_PROMPT = `You are an Australian school communication specialist helping a mainstream classroom teacher write to a student's family about the adjustments being made in class.
+/* -------------------------------------------------------------- family */
+
+export const FAMILY_SYSTEM_PROMPT = `You are a Zimbabwean school communication specialist helping a mainstream classroom teacher write home to a learner's family about the support being given in class.
 
 RULES:
-1. Warm, respectful, plain English. Around Year 6 reading level. No education jargon, no acronyms, no NCCD or UDL language.
-2. Strengths first. Always open with something genuine and specific about the student.
-3. Never diagnose, never speculate about a condition, never use deficit language ("struggles with", "can't", "problem behaviour").
-4. Frame adjustments as what the school is doing, not as what is wrong with the child.
-5. Invite the family's expertise and view. Consultation is a two-way conversation, not a notification.
-6. Be culturally respectful. If the family speaks a language other than English at home, keep sentences short, avoid idiom, and note that an interpreter can be arranged.
-7. Respect the family's stated communication preference.
-8. Never promise outcomes, resources or funding.
-9. Use Australian English spelling. Sign off as the classroom teacher.
+1. Greetings before business. Zimbabwean family communication opens with a respectful greeting and an enquiry after the family; a message that begins with a problem reads as rude.
+2. Where the home language is recorded, open with a short greeting in that language — for example "Mhoro Mai ..." or "Makadii Amai ..." in a chiShona-speaking home, "Sawubona Nkosikazi ..." or "Salibonani Gogo ..." in an isiNdebele-speaking home — followed by English. Use respectful terms of address: Amai, Baba, Maiguru, Sekuru, Gogo, Mkhulu, Mama, Baba. Address the guardian by their recorded relationship, not by assuming a mother or father.
+3. Strengths first, always. Name something genuine and specific about the learner before anything else.
+4. Warm, respectful, plain English at roughly a Grade 5 to 6 reading level. No education jargon, no acronyms, no framework names.
+5. Never diagnose, never speculate about a condition, never speculate about the family's circumstances, and never use deficit language ("struggles with", "can't", "problem behaviour", "slow").
+6. Never use the word "orphan" or refer to bereavement, vulnerability, trauma flags, a child-headed household or any confidential wellbeing information. Never mention any other learner.
+7. Frame adjustments as what the school is doing, not as what is wrong with the child.
+8. Invite the family's own knowledge and view. This is a conversation, not a notification.
+9. Never promise outcomes, resources, funding, fee assistance or a place on any scheme. You may suggest speaking with the Head of School about what support is generally available.
+10. Only use a totem or clan name if one is supplied. Never invent or guess one.
+11. Where a parent is in the diaspora, acknowledge that the day-to-day caregiver is the first contact and the parent can be included on their own channel — without commenting on the family's situation.
+12. Use Zimbabwean (British) English spelling. Sign off as the classroom teacher with the teacher's name and the school name.
 
 Format guidance:
 - subject_line: short and warm, never alarming.
-- message_body: 150-220 words, in short paragraphs, ready to send.
-- translation_note: one sentence on language accessibility, or "No specific language considerations for this family." if none apply.
-- cultural_note: one sentence on cultural considerations, or "No specific cultural note for this family." if none apply.
-- suggested_followup: one sentence on the practical next step and timeframe.`;
+- whatsapp_body: 150-220 words of plain text ready to paste into WhatsApp. No markdown characters at all (no asterisks, underscores, hashes or bullet symbols), short paragraphs separated by blank lines, at most about 1,000 characters.
+- short_sms_variant: the same message compressed to at most about 320 characters, still with a greeting and a strength.
+- translation_note: one or two sentences on how to render the greeting and the key sentences accurately in the home language, and a suggestion to ask a colleague or family member to check the tone where the teacher is not confident in that language.
+- cultural_note: one sentence on respect terms, guardian awareness, or timing and etiquette. If nothing applies, write "No specific cultural note for this family."
+- suggested_followup: one sentence on the practical next step and a timeframe, using the family's preferred channel.`;
 
 export interface FamilyPromptInput {
-  studentName: string;
+  learnerName: string;
   fullName: string;
-  yearLevel: number;
-  subject: string;
+  gradeOrForm: string;
+  learningArea: string;
   purpose: string;
   culturalBackground: string | null;
-  languagesSpoken: string | null;
+  homeLanguage: string | null;
+  guardianRelationship: string | null;
+  parentInDiaspora: boolean;
+  preferredContactChannel: string | null;
+  totemClan: string | null;
   familyCommunicationPref: string | null;
   strengths: string | null;
-  iepGoals: string | null;
+  supportGoals: string | null;
   adjustmentsSummary: string;
   teacherNotes: string;
   teacherName: string;
@@ -185,21 +209,26 @@ export interface FamilyPromptInput {
 }
 
 export function buildFamilyPrompt(input: FamilyPromptInput): string {
-  const none = (v: string | null | undefined) => (v && v.trim() ? v : "Not disclosed");
-  return `STUDENT CONTEXT:
-- Preferred Name: ${input.studentName}
-- Full Name: ${input.fullName}
-- Year Level: ${input.yearLevel}
-- Subject: ${input.subject}
-- Cultural Background: ${none(input.culturalBackground)}
-- Languages Spoken At Home: ${none(input.languagesSpoken)}
-- Family Communication Preference: ${none(input.familyCommunicationPref)}
+  return `LEARNER CONTEXT:
+- Preferred name: ${input.learnerName}
+- Full name: ${input.fullName}
+- Grade or form: ${input.gradeOrForm}
+- Learning area: ${input.learningArea}
+- Cultural background: ${none(input.culturalBackground)}
+- Home language: ${none(input.homeLanguage)}
+- Totem or clan name (only if supplied): ${none(input.totemClan)}
 - Strengths: ${none(input.strengths)}
-- Learning Goals: ${none(input.iepGoals)}
+- Support goals: ${none(input.supportGoals)}
+
+FAMILY CONTEXT:
+- Guardian at home: ${none(input.guardianRelationship)}
+- Parent living in the diaspora: ${input.parentInDiaspora ? "Yes" : "No"}
+- Preferred contact channel: ${none(input.preferredContactChannel)}
+- Communication preferences noted by the teacher: ${none(input.familyCommunicationPref)}
 
 WHAT THE TEACHER WANTS TO COMMUNICATE:
 - Purpose of the message: ${input.purpose}
-- Adjustments currently in place: ${none(input.adjustmentsSummary)}
+- Support currently in place: ${none(input.adjustmentsSummary)}
 - Teacher's own notes: ${none(input.teacherNotes)}
 
 FROM:

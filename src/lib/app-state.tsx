@@ -17,7 +17,14 @@ import type {
   EvidenceLog,
   Student,
 } from "./demo-data";
-import { TERM_START, newId, weekNumberFor } from "./term";
+import {
+  DEFAULT_TERM_CONFIG,
+  newId,
+  termAndWeekFor,
+  termLabel,
+  weeksInTerm,
+  type TermConfig,
+} from "./term";
 import {
   loadWorkspace,
   resetWorkspace,
@@ -27,7 +34,8 @@ import {
 } from "./workspace.functions";
 import type { TeacherProfile } from "./workspace-types";
 
-export { TERM_START, newId, weekNumberFor };
+export { newId, termAndWeekFor, termLabel, weeksInTerm, DEFAULT_TERM_CONFIG };
+export type { TermConfig };
 
 export const PENDING_AI_CONSENT_KEY = "samebasis.pendingAiConsent";
 
@@ -232,4 +240,21 @@ export function useAppState(): AppState {
 export function useStudent(studentId: string | null | undefined): Student | undefined {
   const { students } = useAppState();
   return students.find((s) => s.id === studentId);
+}
+
+/**
+ * Term and week numbering derived from the school's own configured term dates.
+ */
+export function useTerm() {
+  const { profile } = useAppState();
+  const config = profile?.termConfig ?? DEFAULT_TERM_CONFIG;
+  const now = termAndWeekFor(new Date(), config);
+  return {
+    config,
+    term: now.term,
+    week: now.week,
+    weeksInCurrentTerm: weeksInTerm(config, now.term),
+    label: termLabel(now.term, now.week),
+    forDate: (date: Date) => termAndWeekFor(date, config),
+  };
 }
