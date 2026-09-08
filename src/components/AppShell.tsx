@@ -16,9 +16,11 @@ import {
   X,
   HelpCircle,
   Upload,
+  ShieldCheck,
 } from "lucide-react";
 import { brand, demoUser, footerText } from "@/lib/brand";
 import { useAppState } from "@/lib/app-state";
+import { useStaffRole } from "@/lib/use-role";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { GuidedTour } from "@/components/GuidedTour";
@@ -46,9 +48,13 @@ const mobileNavItems = [
 
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const { isSchoolAdmin } = useStaffRole();
+  const items = isSchoolAdmin
+    ? [{ to: "/admin", label: "School Admin", icon: ShieldCheck } as const, ...navItems]
+    : navItems;
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {navItems.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
@@ -222,6 +228,13 @@ export function AppShell({
 
         <footer className="border-t border-border/70 px-4 py-4 sm:px-6">
           <p className="mx-auto max-w-[1280px] text-center text-xs text-muted-foreground lg:text-left">
+            <Link
+              to="/privacy"
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Privacy policy
+            </Link>
+            <span className="mx-2">·</span>
             {footerText}
           </p>
         </footer>

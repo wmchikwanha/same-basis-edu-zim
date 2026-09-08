@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { brand, footerText } from "@/lib/brand";
 import { PENDING_AI_CONSENT_KEY } from "@/lib/app-state";
+import { claimRole, getMyRole, type StaffRole } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -37,6 +38,8 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
+  const [accountType, setAccountType] = useState<StaffRole>("teacher");
+
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -68,13 +71,26 @@ function AuthPage() {
         });
         if (signInError) throw signInError;
         sessionStorage.setItem(PENDING_AI_CONSENT_KEY, "1");
-        toast.success("Account created. Setting up your classroom…");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        toast.success("Welcome back.");
+        await claimRole({ data: { role: accountType } }).catch(console.error);
+        toast.success(
+          accountType === "school_admin"
+            ? "School account created. Setting up your admin area…"
+            : "Account created. Setting up your classroom…",
+        );
+        await navigate({
+          to: accountType === "school_admin" ? "/admin" : "/dashboard",
+          replace: true,
+        });
+        return;
       }
-      await navigate({ to: "/dashboard", replace: true });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      toast.success("Welcome back.");
+      const { role } = await getMyRole().catch(() => ({ role: "teacher" as StaffRole }));
+      await navigate({
+        to: role === "school_admin" ? "/admin" : "/dashboard",
+        replace: true,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       toast.error(
@@ -138,6 +154,52 @@ function AuthPage() {
               required. Just note that different account types require separate email addresses.
             </p>
           </div>
+
+          {mode === "signup" && (
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium text-foreground">Account type</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      value: "teacher" as StaffRole,
+                      title: "Teacher",
+                      body: "Your own private classroom, planner and evidence log.",
+                    },
+                    {
+                      value: "school_admin" as StaffRole,
+                      title: "School admin",
+                      body: "Create and manage teacher accounts for your school.",
+                    },
+                  ]
+                ).map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-left ${
+                      accountType === option.value
+                        ? "border-primary bg-secondary/50"
+                        : "border-input"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <input
+                        type="radio"
+                        name="accountType"
+                        value={option.value}
+                        checked={accountType === option.value}
+                        onChange={() => setAccountType(option.value)}
+                        className="h-4 w-4 accent-[hsl(var(--primary))]"
+                      />
+                      {option.title}
+                    </span>
+                    <span className="text-xs leading-relaxed text-muted-foreground">
+                      {option.body}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
             {mode === "signup" && (
@@ -260,7 +322,13 @@ function AuthPage() {
         </p>
       </main>
 
-      <footer className="px-4 py-6 text-center text-xs text-muted-foreground">{footerText}</footer>
+      <footer className="px-4 py-6 text-center text-xs text-muted-foreground">
+        <Link to="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+          Privacy policy
+        </Link>
+        <span className="mx-2">·</span>
+        {footerText}
+      </footer>
     </div>
   );
 }
