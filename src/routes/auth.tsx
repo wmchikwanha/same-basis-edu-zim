@@ -71,13 +71,26 @@ function AuthPage() {
         });
         if (signInError) throw signInError;
         sessionStorage.setItem(PENDING_AI_CONSENT_KEY, "1");
-        toast.success("Account created. Setting up your classroom…");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        toast.success("Welcome back.");
+        await claimRole({ data: { role: accountType } }).catch(console.error);
+        toast.success(
+          accountType === "school_admin"
+            ? "School account created. Setting up your admin area…"
+            : "Account created. Setting up your classroom…",
+        );
+        await navigate({
+          to: accountType === "school_admin" ? "/admin" : "/dashboard",
+          replace: true,
+        });
+        return;
       }
-      await navigate({ to: "/dashboard", replace: true });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      toast.success("Welcome back.");
+      const { role } = await getMyRole().catch(() => ({ role: "teacher" as StaffRole }));
+      await navigate({
+        to: role === "school_admin" ? "/admin" : "/dashboard",
+        replace: true,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       toast.error(
