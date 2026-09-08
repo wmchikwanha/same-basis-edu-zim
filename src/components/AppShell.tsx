@@ -16,9 +16,11 @@ import {
   X,
   HelpCircle,
   Upload,
+  ShieldCheck,
 } from "lucide-react";
 import { brand, demoUser, footerText } from "@/lib/brand";
 import { useAppState } from "@/lib/app-state";
+import { useStaffRole } from "@/lib/use-role";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { GuidedTour } from "@/components/GuidedTour";
