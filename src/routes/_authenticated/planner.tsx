@@ -93,11 +93,13 @@ function StepHeading({ step, title, hint }: { step: number; title: string; hint?
 
 function Planner() {
   const { profile, classes, students, topics, addAdjustment, addEvidenceLog } = useAppState();
+  const term = useTerm();
   const assessmentContext = profile?.assessmentContext?.trim() ?? "";
   const runGenerate = useServerFn(generateAdjustment);
 
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
-  const [topicId, setTopicId] = useState(topics[0]?.id ?? "");
+  const classTopics = topics.filter((t) => !t.classId || t.classId === classId);
+  const [topicId, setTopicId] = useState(classTopics[0]?.id ?? topics[0]?.id ?? "");
   const [activity, setActivity] = useState("");
   const roster = students.filter((s) => s.classId === classId);
   const [selectedIds, setSelectedIds] = useState<string[]>(roster.map((s) => s.id));
