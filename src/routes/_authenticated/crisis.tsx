@@ -15,8 +15,9 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { StudentAvatar } from "@/components/StudentAvatar";
-import { AiBadge, NccdLevelBadge, TraumaBadge } from "@/components/Badges";
-import { useAppState, newId, weekNumberFor } from "@/lib/app-state";
+import { AiBadge, SupportLevelBadge, TraumaBadge } from "@/components/Badges";
+import { useAppState, useTerm, newId } from "@/lib/app-state";
+import { NATIONAL_POLICE_LINE } from "@/lib/brand";
 import { generateCrisisGuidance } from "@/lib/crisis.functions";
 import type { CrisisGuidance } from "@/lib/ai-schemas";
 
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/crisis")({
       {
         name: "description",
         content:
-          "Calm, dignity-preserving guidance for a student in distress: what to do, what not to do, exact words to say and when to escalate.",
+          "Calm, dignity-preserving guidance for a learner in distress: what to do, what not to do, exact words to say and when to escalate.",
       },
       {
         property: "og:title",
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/crisis")({
       {
         property: "og:description",
         content:
-          "Calm, dignity-preserving guidance for a student in distress: what to do, what not to do, exact words to say and when to escalate.",
+          "Calm, dignity-preserving guidance for a learner in distress: what to do, what not to do, exact words to say and when to escalate.",
       },
     ],
   }),
@@ -49,10 +50,10 @@ export const Route = createFileRoute("/_authenticated/crisis")({
 const SETTINGS = [
   "Classroom, whole-class instruction",
   "Classroom, group or practical work",
-  "Science laboratory / practical space",
+  "Science room or practical space",
   "Corridor or outside the classroom",
-  "Playground or open area",
-  "Assessment or exam conditions",
+  "School grounds or assembly area",
+  "Test or ZIMSEC-style examination conditions",
 ];
 
 function GuidanceList({
@@ -101,7 +102,8 @@ function GuidanceList({
 
 function CrisisPage() {
   const search = Route.useSearch();
-  const { students, classes, addEvidenceLog } = useAppState();
+  const { students, classes, profile, addEvidenceLog } = useAppState();
+  const term = useTerm();
 
   const [studentId, setStudentId] = useState(search.student ?? students[0]?.id ?? "");
   const [setting, setSetting] = useState(SETTINGS[0]);
@@ -124,15 +126,15 @@ function CrisisPage() {
     const p = student.profile;
     const res = await run({
       data: {
-        studentName: student.preferredName,
-        yearLevel: klass?.yearLevel ?? 8,
-        nccdCategory: p.nccdCategory,
-        nccdLevel: p.nccdLevel,
-        functionalDescription: p.primaryDiagnosis
-          ? `${p.primaryDiagnosis}. ${p.functionalDescription}`
+        learnerName: student.preferredName,
+        gradeOrForm: klass?.gradeOrForm ?? "Form 2",
+        supportCategory: p.supportCategory,
+        supportLevel: p.supportLevel,
+        functionalDescription: p.primaryNeed
+          ? `${p.primaryNeed}. ${p.functionalDescription}`
           : p.functionalDescription,
         culturalBackground: p.culturalBackground,
-        languagesSpoken: p.languagesSpoken,
+        homeLanguage: p.homeLanguage,
         traumaFlags: p.traumaFlags,
         knownTriggers: p.knownTriggers,
         calmingStrategies: p.calmingStrategies,
@@ -154,7 +156,8 @@ function CrisisPage() {
       adjustmentId: null,
       studentId: student.id,
       logDate: now.toISOString().slice(0, 10),
-      weekNumber: weekNumberFor(now),
+      term: term.forDate(now).term,
+      weekNumber: term.forDate(now).week,
       pillar: "Monitoring",
       evidenceSummary: `Regulation support (${setting}). ${guidance.documentation_note}`,
       source: "teacher-recorded",
@@ -162,14 +165,14 @@ function CrisisPage() {
     });
     setLogged(true);
     toast.success(`Logged for ${student.preferredName}`, {
-      description: "Recorded against the NCCD Monitoring pillar.",
+      description: "Recorded against the LSEF Monitoring pillar.",
     });
   }
 
   return (
     <AppShell
       title="Moment-of-Crisis Guidance"
-      description="For the moment a student is dysregulated and you need a calm, dignity-preserving next step."
+      description="For the moment a learner is dysregulated and you need a calm, dignity-preserving next step."
     >
       <div className="flex flex-col gap-6">
         <p
@@ -179,9 +182,11 @@ function CrisisPage() {
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
           <span>
             <strong className="font-semibold">If anyone is in immediate danger, stop and act.</strong>{" "}
-            Follow your school's emergency response, call the executive or first aid, and dial 000 if
-            required. This page supports low-level de-escalation and reflection — it is not an
-            emergency service and it is not clinical advice.
+            Follow your school's emergency response, alert the Head or Deputy and the first-aid
+            teacher, and call the national police line {NATIONAL_POLICE_LINE} or your school's
+            recorded emergency contact if required. Corporal punishment, restraint and seclusion are
+            never acceptable responses. This page supports low-level de-escalation and reflection —
+            it is not an emergency service and it is not clinical advice.
           </span>
         </p>
 
@@ -189,7 +194,7 @@ function CrisisPage() {
           <h2 className="text-lg font-semibold text-foreground">What is happening?</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="section-label">Student</span>
+              <span className="section-label">Learner</span>
               <select
                 value={studentId}
                 onChange={(e) => {
@@ -246,7 +251,7 @@ function CrisisPage() {
                 </p>
               </div>
               <div className="ml-auto flex flex-wrap gap-2">
-                <NccdLevelBadge level={student.profile.nccdLevel} />
+                <SupportLevelBadge level={student.profile.supportLevel} />
                 {student.profile.traumaFlags && <TraumaBadge />}
               </div>
             </div>
