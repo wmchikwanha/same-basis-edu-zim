@@ -561,22 +561,41 @@ const gradeFiveTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = [
   description,
 }));
 
-const formTwoTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = [
-  ["Cells and living things", "Living Things and Their Environment", "Cell structure and how the parts of a living organism work together."],
-  ["Nutrition and health", "Living Things and Their Environment", "Balanced diets from locally available foods, deficiency diseases and healthy habits."],
-  ["Matter and mixtures", "Matter and Materials", "Particle model, separating mixtures, solutions and everyday purification."],
-  ["Acids, bases and indicators", "Matter and Materials", "Testing common household substances with locally made indicators."],
-  ["Energy and its forms", "Energy and Its Uses", "Energy stores and transfers, including solar and firewood use in Zimbabwean homes."],
-  ["Forces and motion", "Energy and Its Uses", "Balanced and unbalanced forces, friction and everyday movement."],
-  ["Agriculture and soils", "Living Things and Their Environment", "Soil types, fertility and their effect on local crop production."],
-  ["Environment and conservation", "Living Things and Their Environment", "Water, deforestation and conservation practices in the local community."],
-].map(([topic, strand, description]) => ({
-  learningArea: "Combined Science",
+/*
+ * Form 2 topics taken from the published MoPSE secondary syllabi (2015–2022
+ * edition, Forms 1–4). Topic numbers and learning objectives follow the
+ * syllabus competency matrices. Teachers must confirm wording against the
+ * school's copy before relying on it for formal assessment.
+ */
+const CS = "MoPSE Combined Science Syllabus Forms 1–4 (2015–2022)";
+const ART = "MoPSE Art Syllabus Forms 1–4 (2015–2022)";
+const AGR = "MoPSE Agriculture Syllabus Forms 1–4 (2015–2022)";
+
+const formTwoTopics: Array<Omit<CurriculumTopic, "id" | "classId">> = (
+  [
+    ["Combined Science", "8.4.1 Types of Variation", "Biology", "Learners should be able to: state differences among living organisms (height, mass, shoe size, seed size in a pod, skin/coat colour, sex, handedness, tongue rolling); compare continuous and discontinuous variation; draw bar graphs to show variations in living organisms.", CS],
+    ["Combined Science", "8.4.2 Nutrition", "Biology", "Learners should be able to: explain the importance of plants as producers and animals as consumers; state the word equation for photosynthesis; outline the route followed by food in the human alimentary canal.", CS],
+    ["Combined Science", "8.4.3 Respiratory Organs", "Biology", "Learners should be able to: state the word equation for respiration (glucose + oxygen → carbon dioxide + water); state that energy is released during respiration; label parts of the respiratory system.", CS],
+    ["Combined Science", "8.4.4 Transport Systems", "Biology", "Learners should be able to: outline the internal structures of a root and stem of a dicotyledonous plant; describe water and ion uptake; draw and label the structure of the heart; state the functions of the heart.", CS],
+    ["Combined Science", "8.4.6 Health and Diseases", "Biology", "Learners should be able to: state causes of diseases (contaminated food, water, air); describe causes of bilharzia; describe the life cycle of the bilharzia parasite.", CS],
+    ["Combined Science", "8.5.1 Separation", "Chemistry", "Learners should be able to: state applications of separation and production processes such as sugar production.", CS],
+    ["Combined Science", "8.6.6 Magnetism and Electricity", "Physics", "Learners should be able to: state the law of magnetism; define current and voltage; state the SI units of current and voltage; calculate electrical power (power = current × voltage).", CS],
+    ["Art", "8.2.1 History of Rock Art in Zimbabwe", "History of Art and Cultural Dimensions", "Learners should be able to: name places in Zimbabwe where rock paintings are found; outline the themes depicted on rock paintings. Content: Rock Art of Zimbabwe; Heritage Sites.", ART],
+    ["Art", "8.2.2 Elements of Art and Principles of Design", "The Creative Process and Art Making", "Learners should be able to: identify elements of art in an artwork (line, colour, texture, shape, form, tone, value); critique how principles of design were used in an artwork.", ART],
+    ["Art", "8.2.2 Development of Themes in Art", "The Creative Process and Art Making", "Learners should be able to: identify a variety of themes in art; select a theme to work on; examine themes listed; design sketches of chosen themes.", ART],
+    ["Art", "8.2.3 Zimbabwe Stone Sculpture", "Art Appreciation and Aesthetic Awareness", "Learners should be able to: explain the origins and historical background of contemporary Zimbabwean stone sculpture. Content: Zimbabwean birds; religion, legend and folklore; types of stones for sculpture; post-independence sculpture.", ART],
+    ["Art", "8.2.4 Graphic Design", "Art and Technology", "Learners should be able to: demonstrate the steps followed in the design process; identify a design problem; develop an art technology portfolio.", ART],
+    ["Agriculture", "5.2 Soil and Water", "Soil and Water", "Syllabus objectives 4.3 and 4.13: relate the environment and climatic conditions to agricultural activities; practise conservation techniques to protect the environment. Sub-topics include soil texture, structure, fertility, erosion and conservation.", AGR],
+    ["Agriculture", "5.3 Crop Husbandry", "Crop Husbandry", "Syllabus objectives 4.2 and 4.12: select suitable techniques, equipment and materials for safe and correct use; apply scientific principles and indigenous knowledge systems to improve nutritional value and food security.", AGR],
+    ["Agriculture", "5.4 Animal Husbandry", "Animal Husbandry", "Syllabus objectives 4.1 and 4.2: relate the socio-economic importance of agriculture to the country; select suitable techniques, equipment and materials for safe and correct use.", AGR],
+  ] as const
+).map(([learningArea, topic, strand, objectives, source]) => ({
+  learningArea,
   phase: "Secondary" as SchoolPhase,
   gradeOrForm: "Form 2",
   topic,
   strand,
-  description,
+  description: `${objectives} Source: ${source}.`,
 }));
 
 export const demoTopicsByClass: Record<string, Array<Omit<CurriculumTopic, "id" | "classId">>> = {

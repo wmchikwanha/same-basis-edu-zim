@@ -163,7 +163,7 @@ function Planner() {
         strengths: p.strengths,
         supportGoals: p.supportGoals,
         assistiveAids: p.assistiveAids,
-        learningArea: klass.learningArea,
+        learningArea: topic?.learningArea ?? klass.learningArea,
         topic: topic.topic,
         topicDescription: topic.description,
         mediumOfInstruction: klass.mediumOfInstruction,
